@@ -4269,8 +4269,8 @@ input.pdate { max-width: 220px; }
       .then(function () { return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]); })
       .then(function () {
         var cfg = Object.assign({}, window.HABITGRID_FIREBASE);
-        // On Firebase Hosting, sign-in runs on this same domain, which Safari and the installed app need.
-        if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) cfg.authDomain = location.hostname;
+        // Sign-in runs on the project's own firebaseapp.com domain, which Google pre-approves.
+        // (Using this site's domain instead needs its /__/auth/handler added to the OAuth client in Google Cloud.)
         firebase.initializeApp(cfg);
         return firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(function () {});
       })
@@ -4378,9 +4378,8 @@ input.pdate { max-width: 220px; }
   function signIn() {
     var a = firebase.auth(), p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: "select_account" });
-    var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
     setCloud("connecting");
-    (standalone ? a.signInWithRedirect(p) : a.signInWithPopup(p).catch(function (e) {
+    (a.signInWithPopup(p).catch(function (e) {
       if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") return a.signInWithRedirect(p);
       throw e;
     })).catch(function (e) {
