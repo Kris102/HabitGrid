@@ -412,6 +412,11 @@ input.pdate { max-width: 220px; }
 .compact-card .card-head { margin-bottom: 12px; gap: 8px; }
 .compact-card .card-title h2 { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .compact-card .card-title p { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1100px) {
+  .compact-card .card-title h2 { font-size: 16px; }
+  .compact-card .card-title p { font-size: 12px; margin-top: 3px; }
+  .compact-card .card-title .sq { width: 12px; height: 12px; }
+}
 .compact-card .btn { padding: 3px 8px; font-size: 11px; }
 .compact-card .card-actions { gap: 3px; align-items: center; }
 .compact-card .card-foot { margin-top: 10px; padding-top: 9px; }
@@ -1267,7 +1272,8 @@ input.pdate { max-width: 220px; }
     // One toolbar row: Focus Time button, date, then the view controls, spread evenly
     var top = el("div", "masthead toolbar");
     var left = el("div", "brand");
-    left.appendChild(focusButton());
+    // focus timing is for habits; supplements only get it back while a timer is running
+    if (state.section !== "supp" || state.focus || tm.running) left.appendChild(focusButton());
     left.appendChild(suppButton());
     if (cloudOn()) left.appendChild(accountButton());
     var ttl = el("div", "brand-title");
