@@ -1,5 +1,9 @@
 # Put HabitGrid online with Google sign-in
 
+**Live:** https://habitgrid.web.app (Firebase project `habitgrid-f3r2t`; the old address https://habitgrid-f3r2t.web.app forwards to it).
+
+If you add another address, it needs three things: an entry in Authentication › Settings › Authorized domains; the origin plus `/__/auth/handler` added to the OAuth web client in Google Cloud › APIs & Services › Credentials; and a hosting entry in `firebase.json`.
+
 This takes about 10 minutes and is free on Firebase's Spark plan. You do the account steps; everything in the code is ready.
 
 ## 1. Create the Firebase project

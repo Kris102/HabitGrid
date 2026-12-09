@@ -1,10 +1,21 @@
 {
-  "hosting": {
-    "public": "HabitGrid",
-    "ignore": ["**/.*"],
-    "headers": [
-      { "source": "**/*.@(html|js|webmanifest)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
-    ]
-  },
+  "hosting": [
+    {
+      "site": "habitgrid",
+      "public": "HabitGrid",
+      "ignore": ["**/.*"],
+      "headers": [
+        { "source": "**/*.@(html|js|webmanifest)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+      ]
+    },
+    {
+      "site": "habitgrid-f3r2t",
+      "public": "HabitGrid",
+      "ignore": ["**/.*"],
+      "redirects": [
+        { "regex": "^/(.*)$", "destination": "https://habitgrid.web.app/:1", "type": 301 }
+      ]
+    }
+  ],
   "firestore": { "rules": "firestore.rules" }
 }
