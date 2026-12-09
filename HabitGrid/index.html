@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%230e1117%22/%3E%3Crect%20x=%226%22%20y=%226%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%231b2a20%22/%3E%3Crect%20x=%2225%22%20y=%226%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%231f6f3e%22/%3E%3Crect%20x=%2244%22%20y=%226%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%232ea35a%22/%3E%3Crect%20x=%226%22%20y=%2225%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%231f6f3e%22/%3E%3Crect%20x=%2225%22%20y=%2225%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%232ea35a%22/%3E%3Crect%20x=%2244%22%20y=%2225%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%234ade80%22/%3E%3Crect%20x=%226%22%20y=%2244%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%232ea35a%22/%3E%3Crect%20x=%2225%22%20y=%2244%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%234ade80%22/%3E%3Crect%20x=%2244%22%20y=%2244%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%234ade80%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAC6ElEQVR42u3dIU6kQRCA0ZkOBgEJiuBwHACL4x54DIfB4LkHDssBcDgkAoHlAmPoqi56et47QNefnS+9O5nNX9vTs/MN7NL8ESAOxIE4EAfiQByIA3EgDsQB4kAciANxIA7EgTjYc0eJZ51cHOc+3PfnT+JpZ3dXuY/39fyeeNrl423u4308vARP2Kb8H9L0LHITSc8iN5H0LLISaZOXET9/aBnx84eWETy/TV5GcMroMoJTRpcRnNLmL6N7Vk0Z3bNqyojM8m2FAXFUXhsdEyuvjY6JlddG90Q3B+JAHIgDcSAOxIE4EAfiQBwgDsSBOBAH4kAciANxIA7EAeJAHIgDcSAO9j2O3DerpE/MfbNK+sT4m1X+qmOim4MxcVReHh2zKi+PjlmVl0ffrFb/mVVOqemje0pNH91T2j9+cjXnj+4jeP7oPiLnbxOXDnubYMSybxPEP0gRB4gDcSAOxIE4EAfiQByIA3EgDtgtcwGg38Qjbt7ucx/v9fopeELOT/Y27E2VRVYibfIyNktv2BtdRvD8NnkZwSmTb9gbXUZwSpu/jO5Zk2/YqykjMsu3FQbEYcNeZGLltdE90c2BOBAH4kAciANxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciIN9j8OGvcjE+JtV/qpjopuDMXHYsBeZVXl59M1q9Z9Z5ZTJN+zV9NE9pf3jJ1dz/swb9gr6iJyfuePN2wQjln2bIP5BijhAHIgDcSAOxIE4EAfiQByIA3HAbpkLAP0mvtjj5fxkb8Peko/XJi9js/SGvc3aCwBt2ItMWXkBoA17kVkWAHKQX2Vt2ItMtACQQ705EAfiAHEgDsSBOBAH4kAciANxIA4QB+JAHIgDcSAOxIE4EAfiAHEgDkrjsGEvMtECQA74rxUb9iKz1l8AaMNeZMr6CwBt2Fv18TJ3vHmb4GKPZwEgvq0gDsSBOBAH4kAciANxIA4QB+JAHIgDcTCXXybpLJDRHLtoAAAAAElFTkSuQmCC">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -217,6 +218,21 @@ button.chip:hover { color: var(--tint); }
 .tb-more > .wseg { order: -1; }
 .tb-more > .theme-tog { order: 10; }
 .masthead .tb-more-btn, .masthead .mob-label { display: none; }
+/* account & sync */
+.fbtn.acct { position: relative; }
+.acct-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--canvas); background: transparent; }
+.acct[data-st="out"] .acct-dot { box-shadow: none; }
+.acct[data-st="ok"] .acct-dot { background: #34c759; }
+.acct[data-st="busy"] .acct-dot { background: #ff9f0a; }
+.acct[data-st="off"] .acct-dot { background: #8e8e93; }
+.acct[data-st="err"] .acct-dot, .acct[data-st="ask"] .acct-dot { background: #ff3b30; }
+.acct-who { margin-bottom: 12px; }
+.acct-who .name { font-weight: 600; }
+.acct-who .meta { color: var(--ink-2); font-size: 13px; }
+.acct-google { margin-top: 12px; }
+.acct-who + .btn { margin-bottom: 6px; }
+.acct-choice { display: grid; gap: 8px; margin-top: 12px; }
+.acct-drawer .drawer-sec + .drawer-sec { margin-top: 18px; }
 @media (max-width: 600px) {
   .masthead { gap: 10px; }
   .brand { width: 100%; }
@@ -547,7 +563,7 @@ input.pdate { max-width: 220px; }
 }
 
 /* list rows: one grouped surface, rows divided by inset separators */
-.drawer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.drawer-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .drawer-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-height: 44px; }
 .drawer-row + .drawer-row { border-top: .5px solid var(--hairline); }
 .drawer-row .sq { width: 12px; height: 12px; border-radius: 4px; flex: none; }
@@ -930,6 +946,7 @@ input.pdate { max-width: 220px; }
     try {
       localStorage.setItem(KEY, serialize());
       setSaveState("saved " + new Date().toTimeString().slice(0, 5));
+      cloudAfterSave();
     } catch (e) { setSaveState("save failed — storage blocked"); }
   }
   function setSaveState(t) {
@@ -961,16 +978,22 @@ input.pdate { max-width: 220px; }
       var d = JSON.parse(e.newValue);
       if (!Array.isArray(d.habits)) return;
       clearTimeout(saveTimer); saveTimer = null;
-      state.habits = d.habits;
-      if (Array.isArray(d.sessions)) state.sessions = d.sessions;
-      if (Array.isArray(d.targets)) state.targets = d.targets;
-      if (d.fcfg && typeof d.fcfg === "object") state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
-      if (state.editing && !findHabit(state.editing)) state.editing = null;
+      applyData(d);
       resetUndoBase();
       render();
       setSaveState("synced from another tab");
     } catch (err) {}
   });
+
+  // Take a data file (from another tab, the cloud, or a backup) into the app's state.
+  function applyData(d) {
+    state.habits = d.habits;
+    if (Array.isArray(d.sessions)) state.sessions = d.sessions;
+    if (Array.isArray(d.targets)) state.targets = d.targets;
+    if (Array.isArray(d.sheets)) state.sheets = d.sheets;
+    if (d.fcfg && typeof d.fcfg === "object") state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
+    if (state.editing && !findHabit(state.editing)) state.editing = null;
+  }
 
   function seed() {
     return [
@@ -1200,6 +1223,11 @@ input.pdate { max-width: 220px; }
       }
       state.drawerEnter = false;
     }
+    if (state.acctOpen && cloudOn()) {
+      var ob = root.querySelector(".acct-drawer .drawer-body"), had = !!ob;
+      root.appendChild(acctDrawer());
+      if (had) { var nb2 = root.querySelector(".acct-drawer .drawer-body"); if (nb2) nb2.scrollTop = keepScroll; }
+    }
 
     if (state.focusAct) {
       var f = state.focusAct; state.focusAct = null;
@@ -1226,6 +1254,7 @@ input.pdate { max-width: 220px; }
     var left = el("div", "brand");
     left.appendChild(focusButton());
     left.appendChild(suppButton());
+    if (cloudOn()) left.appendChild(accountButton());
     var ttl = el("div", "brand-title");
     if (state.focus) {
       var tdy = sessionsIn(1);
@@ -1754,7 +1783,9 @@ input.pdate { max-width: 220px; }
     var left = el("div", "note");
     left.innerHTML = memoryOnly
       ? "このブラウザがLocal保存をブロックしているため、データは保存されません。閉じる前にExportしてください。"
-      : "データはこの端末のブラウザ内に保存されます。ブラウザデータを削除すると、データも失われます。定期的にExportしてBackupを作成してください。";
+      : cloud.user
+        ? "データはこの端末とGoogleアカウント（" + cloud.user.email + "）に保存されます。Cloud backupは毎日1回、最新2件を保持します。"
+        : "データはこの端末のブラウザ内に保存されます。ブラウザデータを削除すると、データも失われます。定期的にExportしてBackupを作成してください。";
     var right = el("div", "save-state");
     right.id = "saveState";
     right.textContent = memoryOnly ? "this session only" : "saved";
@@ -4160,6 +4191,285 @@ input.pdate { max-width: 220px; }
     return wrap;
   }
 
+  /* ---------- cloud: Google sign-in + Firestore sync (Firebase) ---------- */
+  // Off unless firebase-config.js sets window.HABITGRID_FIREBASE and the page is served over http(s).
+  // One document per user (users/{uid}) holds the whole data file; the newest change wins.
+  // Once a day the current data is also copied into one of two backup slots (users/{uid}/backups/a|b).
+  var FB_VER = "10.14.1", SYNC_KEY = "habitgrid.sync.v1";
+  var cloud = { status: "", err: "", user: null, meta: null, backups: null, choose: null, linked: false };
+  var sync = { uid: "", at: 0, dirty: false, device: "" };
+  var fdoc = null, unsub = null, pushTimer = null, applyingRemote = false, saveSeq = 0;
+  var CLOUD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+
+  function cloudOn() { return !!window.HABITGRID_FIREBASE && /^https?:$/.test(location.protocol) && !isDemo() && !memoryOnly; }
+  function syncLoad() {
+    try {
+      var d = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+      if (d) { sync.uid = String(d.uid || ""); sync.at = +d.at || 0; sync.dirty = !!d.dirty; sync.device = String(d.device || ""); }
+    } catch (e) {}
+    if (!sync.device) { sync.device = Math.random().toString(36).slice(2, 10); syncSave(); }
+  }
+  function syncSave() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {} }
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = src; s.onload = res;
+      s.onerror = function () { rej(new Error("load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function cloudState() {
+    if (cloud.choose) return "ask";
+    if (cloud.status === "error") return "err";
+    if (cloud.status === "unavailable") return "off";
+    if (!cloud.user) return "out";
+    if (cloud.status === "offline") return "off";
+    return cloud.linked && !sync.dirty ? "ok" : "busy";
+  }
+  var CLOUD_TEXT = { ask: "Choose which data to keep", err: "Sync problem", off: "Offline — changes will sync later", out: "Not signed in", ok: "Synced", busy: "Syncing…" };
+  function setCloud(st, err) { cloud.status = st; cloud.err = err || ""; paintCloud(); }
+  function paintCloud() {
+    var b = document.getElementById("acctBtn");
+    if (b) { var s = cloudState(); b.dataset.st = s; b.title = "Account & sync: " + (s === "off" && cloud.status === "unavailable" ? "cloud unavailable" : CLOUD_TEXT[s]); }
+    if (state.acctOpen) render();
+  }
+  function authMsg(e) {
+    var c = e && e.code || "";
+    if (c === "auth/unauthorized-domain") return "This address (" + location.hostname + ") isn't allowed to sign in yet. Add it in Firebase console › Authentication › Settings › Authorized domains.";
+    if (c === "auth/network-request-failed") return "No connection. Try again when you're online.";
+    return (e && e.message) || "Sign-in failed.";
+  }
+
+  function cloudInit() {
+    if (!cloudOn()) return;
+    syncLoad();
+    setCloud("connecting");
+    var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+    loadScript(base + "firebase-app-compat.js")
+      .then(function () { return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]); })
+      .then(function () {
+        var cfg = Object.assign({}, window.HABITGRID_FIREBASE);
+        // On Firebase Hosting, sign-in runs on this same domain, which Safari and the installed app need.
+        if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) cfg.authDomain = location.hostname;
+        firebase.initializeApp(cfg);
+        return firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(function () {});
+      })
+      .then(function () {
+        firebase.auth().getRedirectResult().catch(function (e) { setCloud("error", authMsg(e)); });
+        firebase.auth().onAuthStateChanged(onUser);
+      })
+      .catch(function () { setCloud("unavailable", "Cloud sync couldn't load (offline, or blocked). Your data is still saved on this device."); });
+    window.addEventListener("online", function () { if (cloud.user) setCloud("online"); });
+    window.addEventListener("offline", function () { if (cloud.user) setCloud("offline"); });
+  }
+
+  function onUser(u) {
+    if (unsub) { unsub(); unsub = null; }
+    cloud.user = u ? { uid: u.uid, email: u.email || "", name: u.displayName || "" } : null;
+    cloud.meta = null; cloud.backups = null; cloud.choose = null; cloud.linked = false;
+    if (!u) { fdoc = null; setCloud("signed-out"); return; }
+    fdoc = firebase.firestore().collection("users").doc(u.uid);
+    setCloud(navigator.onLine === false ? "offline" : "connecting");
+    unsub = fdoc.onSnapshot({ includeMetadataChanges: true }, function (snap) {
+      if (snap.metadata.hasPendingWrites) return;          // our own write, not yet confirmed
+      if (snap.metadata.fromCache && !cloud.linked) return;  // first decision waits for the server's copy
+      var d = snap.exists ? snap.data() : null;
+      cloud.meta = d ? { at: +d.at || 0, bkAt: +d.bkAt || 0, bkSlot: d.bkSlot || "" } : null;
+      if (!cloud.linked && !cloud.choose) firstSync(u.uid, d);
+      else if (cloud.linked && d && d.device !== sync.device && (+d.at || 0) > sync.at) takeRemote(d, "Updated from another device");
+      if (cloud.status !== "error") setCloud(navigator.onLine === false ? "offline" : "online");
+    }, function (e) { setCloud("error", "Sync stopped: " + (e.code || e.message)); });
+  }
+
+  function core(str) { try { var x = JSON.parse(str); return JSON.stringify([x.habits, x.sessions || [], x.targets || []]); } catch (e) { return ""; } }
+  function pristine() {
+    return !state.sessions.length && state.habits.every(function (h) { return !h.log || !Object.keys(h.log).length; });
+  }
+  function firstSync(uid, d) {
+    var rAt = d ? +d.at || 0 : 0;
+    if (!d || !d.data) { cloud.linked = true; pushNow(); return; }              // new account: upload this device
+    if (sync.uid === uid && !sync.dirty) { cloud.linked = true; if (rAt > sync.at) takeRemote(d); return; }
+    if (sync.uid === uid && rAt <= sync.at) { cloud.linked = true; pushNow(); return; } // only this device changed
+    if (core(serialize()) === core(d.data)) { cloud.linked = true; sync.uid = uid; sync.at = rAt; sync.dirty = false; syncSave(); return; }
+    if (pristine()) { cloud.linked = true; takeRemote(d); return; }             // this device only had the starter habits
+    cloud.choose = { remote: d };                                               // both have different data: ask
+    state.acctOpen = true; state.acctEnter = true;
+    render();
+  }
+  function takeRemote(d, msg) {
+    var x; try { x = JSON.parse(d.data); } catch (e) { return; }
+    if (!x || !Array.isArray(x.habits)) return;
+    clearTimeout(saveTimer); saveTimer = null;
+    applyData(x);
+    applyingRemote = true; save(); applyingRemote = false;
+    sync.uid = cloud.user.uid; sync.at = +d.at || 0; sync.dirty = false; syncSave();
+    resetUndoBase();
+    render();
+    if (msg) toast(msg);
+  }
+  // called after every local save
+  function cloudAfterSave() {
+    if (applyingRemote || !cloudOn()) return;
+    saveSeq++;
+    sync.dirty = true; syncSave();
+    if (cloud.linked && fdoc) { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 1200); paintCloud(); }
+  }
+  function nextSlot() { return (cloud.meta && cloud.meta.bkSlot) === "a" ? "b" : "a"; }
+  function pushNow() {
+    if (!fdoc || !cloud.user) return;
+    clearTimeout(pushTimer); pushTimer = null;
+    var db = firebase.firestore(), batch = db.batch(), m = cloud.meta || {};
+    var at = Math.max(Date.now(), sync.at + 1), data = serialize(), seq = saveSeq;
+    var rec = { data: data, at: at, device: sync.device, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    if (at - (m.bkAt || 0) > 20 * 3600000) {   // first sync of the day also fills the older of the two backup slots
+      var slot = nextSlot();
+      batch.set(fdoc.collection("backups").doc(slot), { data: data, at: at, device: sync.device });
+      rec.bkAt = at; rec.bkSlot = slot; cloud.backups = null;
+    }
+    batch.set(fdoc, rec, { merge: true });
+    cloud.meta = { at: at, bkAt: rec.bkAt || m.bkAt || 0, bkSlot: rec.bkSlot || m.bkSlot || "" };
+    sync.uid = cloud.user.uid; sync.at = at; syncSave();
+    paintCloud();
+    batch.commit().then(function () {
+      if (seq === saveSeq) { sync.dirty = false; syncSave(); }
+      paintCloud();
+    }).catch(function (e) { setCloud("error", "Couldn't save to the cloud: " + (e.code || e.message)); });
+  }
+  function resolveChoice(keepLocal) {
+    var d = cloud.choose.remote; cloud.choose = null;
+    var slot = nextSlot(), at = Date.now();
+    // the copy that loses goes into a backup slot, so the choice can be reversed
+    fdoc.collection("backups").doc(slot).set({ data: keepLocal ? d.data : serialize(), at: at, device: keepLocal ? (d.device || "") : sync.device,
+      note: keepLocal ? "Cloud copy replaced at sign-in" : "This device's copy replaced at sign-in" });
+    cloud.meta = { at: +d.at || 0, bkAt: at, bkSlot: slot };
+    fdoc.set({ bkAt: at, bkSlot: slot }, { merge: true });
+    cloud.linked = true; cloud.backups = null;
+    if (keepLocal) pushNow(); else takeRemote(d, "Using your cloud data");
+    render();
+  }
+  function loadBackups() {
+    if (!fdoc) return;
+    fdoc.collection("backups").get().then(function (qs) {
+      cloud.backups = qs.docs.map(function (x) { var v = x.data(); v.id = x.id; return v; }).sort(function (a, b) { return b.at - a.at; });
+      if (state.acctOpen) render();
+    }).catch(function () { cloud.backups = []; });
+  }
+  function signIn() {
+    var a = firebase.auth(), p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: "select_account" });
+    var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+    setCloud("connecting");
+    (standalone ? a.signInWithRedirect(p) : a.signInWithPopup(p).catch(function (e) {
+      if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") return a.signInWithRedirect(p);
+      throw e;
+    })).catch(function (e) {
+      if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") setCloud("signed-out");
+      else setCloud("error", authMsg(e));
+    });
+  }
+  function summary(str) {
+    try {
+      var x = JSON.parse(str), hs = (x.habits || []).filter(function (h) { return !h.archived; }), n = 0;
+      (x.habits || []).forEach(function (h) { n += Object.keys(h.log || {}).length; });
+      return hs.length + (hs.length === 1 ? " item" : " items") + " · " + n + (n === 1 ? " day" : " days") + " logged";
+    } catch (e) { return "unreadable"; }
+  }
+  function whenText(ms) {
+    if (!ms) return "never";
+    var d = new Date(ms), t = d.toTimeString().slice(0, 5);
+    return (iso(d) === today() ? "today" : shortDate(iso(d))) + " " + t;
+  }
+
+  function accountButton() {
+    var b = el("button", "fbtn acct");
+    b.id = "acctBtn"; b.type = "button"; b.innerHTML = CLOUD_ICON;
+    b.appendChild(el("span", "acct-dot"));
+    var s = cloudState(); b.dataset.st = s;
+    b.title = "Account & sync: " + CLOUD_TEXT[s];
+    b.setAttribute("aria-label", "Account and cloud sync");
+    b.onclick = function () { state.acctOpen = true; state.acctEnter = true; if (cloud.user) loadBackups(); render(); };
+    return b;
+  }
+  function closeAcct() { state.acctOpen = false; render(); var b = document.getElementById("acctBtn"); if (b) b.focus(); }
+  function acctDrawer() {
+    var overlay = el("div", "drawer-overlay" + (state.acctEnter ? " fresh" : ""));
+    overlay.addEventListener("click", function (e) { if (e.target === overlay && !cloud.choose) closeAcct(); });
+    var d = el("aside", "drawer acct-drawer" + (state.acctEnter ? " enter" : ""));
+    state.acctEnter = false;
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Account and sync");
+    var head = el("div", "drawer-head");
+    var hl = el("div"); hl.appendChild(el("b", null, "Account & sync"));
+    hl.appendChild(el("div", "hint", cloud.user ? CLOUD_TEXT[cloudState()] : "Keep your data safe across browsers and devices."));
+    head.appendChild(hl);
+    if (!cloud.choose) { var x = el("button", "icon-btn", "✕"); x.setAttribute("aria-label", "Close"); x.onclick = closeAcct; head.appendChild(x); }
+    d.appendChild(head);
+    var body = el("div", "drawer-body");
+    var sec = el("div", "drawer-sec");
+    if (cloud.err) sec.appendChild(el("div", "bk-msg err", cloud.err));
+
+    if (cloud.choose) {
+      var r = cloud.choose.remote;
+      sec.appendChild(el("div", "note", "This device and your account both have data, and they're different. Which one should be kept? The other is saved as a cloud backup, so you can switch back later."));
+      var opts = el("div", "acct-choice");
+      [[true, "Keep this device's data", summary(serialize())], [false, "Use my cloud data", summary(r.data) + " · saved " + whenText(+r.at)]].forEach(function (o) {
+        var b = el("button", "tpl");
+        b.type = "button";
+        b.appendChild(el("b", null, o[1])); b.appendChild(el("span", null, o[2]));
+        b.onclick = function () { resolveChoice(o[0]); };
+        opts.appendChild(b);
+      });
+      sec.appendChild(opts);
+    } else if (cloud.status === "unavailable") {
+      sec.appendChild(el("div", "note", "Cloud sync couldn't load right now. Your data is still saved on this device; reload when you're online."));
+    } else if (!cloud.user) {
+      sec.appendChild(el("div", "note", "Sign in with Google and your habits, supplements and focus sessions are saved to your account. Clearing the browser or switching phone and computer won't lose them."));
+      var g = el("button", "btn primary acct-google", "Continue with Google");
+      g.type = "button"; g.disabled = cloud.status === "connecting" && !firebaseReady();
+      g.onclick = signIn;
+      sec.appendChild(g);
+    } else {
+      var who = el("div", "acct-who");
+      who.appendChild(el("div", "name", cloud.user.name || cloud.user.email));
+      if (cloud.user.name) who.appendChild(el("div", "meta", cloud.user.email));
+      who.appendChild(el("div", "meta", CLOUD_TEXT[cloudState()] + (cloud.meta && cloud.meta.at ? " · last change " + whenText(cloud.meta.at) : "")));
+      sec.appendChild(who);
+      var so = el("button", "btn", "Sign out"); so.type = "button";
+      so.onclick = function () { firebase.auth().signOut(); };
+      sec.appendChild(so);
+      sec.appendChild(el("div", "note", "Signing out keeps a copy on this device."));
+    }
+    body.appendChild(sec);
+
+    if (cloud.user && !cloud.choose) {
+      var bs = el("div", "drawer-sec");
+      bs.appendChild(el("b", null, "Cloud backups"));
+      bs.appendChild(el("div", "note", "Once a day a copy is saved. Only the newest 2 are kept."));
+      if (!cloud.backups) bs.appendChild(el("div", "note", "Loading…"));
+      else if (!cloud.backups.length) bs.appendChild(el("div", "note", "None yet. The first one is made with your first sync."));
+      else {
+        var ul = el("ul", "drawer-list");
+        cloud.backups.forEach(function (bk) {
+          var li = el("li", "drawer-row"), info = el("div", "info");
+          info.appendChild(el("div", "name", whenText(bk.at)));
+          info.appendChild(el("div", "meta", summary(bk.data) + (bk.note ? " · " + bk.note : "")));
+          var rb = el("button", "btn", "Restore"); rb.type = "button";
+          rb.onclick = function () {
+            var xx; try { xx = JSON.parse(bk.data); } catch (e) { return; }
+            applyData(xx); state.acctOpen = false;
+            scheduleSave("Restored the backup from " + whenText(bk.at));
+            render();
+          };
+          li.appendChild(info); li.appendChild(rb); ul.appendChild(li);
+        });
+        bs.appendChild(ul);
+      }
+      body.appendChild(bs);
+    }
+    d.appendChild(body);
+    overlay.appendChild(d);
+    return overlay;
+  }
+  function firebaseReady() { return typeof firebase !== "undefined" && firebase.apps && firebase.apps.length > 0; }
+
   /* ---------- offline / install ---------- */
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
@@ -4201,6 +4511,7 @@ input.pdate { max-width: 220px; }
     timerInit();
     backupInit();
     render();
+    cloudInit();
   });
 })();
 </script>
