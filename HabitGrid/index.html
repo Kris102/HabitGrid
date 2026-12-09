@@ -661,12 +661,33 @@ button.chip:hover { color: var(--tint); }
 
   var VIEWS = ["compact", "year", "month", "week"];
   var WEEK_OPTIONS = [8, 12, 20];
-  var state = { habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, focusAct: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
+  var state = { section: "habit", habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, focusAct: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
   var memoryOnly = false;
   var saveTimer = null;
 
-  function active() { return state.habits.filter(function (h) { return !h.archived; }); }
-  function archivedHabits() { return state.habits.filter(function (h) { return h.archived; }); }
+  /* ---------- sections: habits and supplements share the grid; h.kind === "supp" marks a supplement ---------- */
+  function kindOf(h) { return h.kind === "supp" ? "supp" : "habit"; }
+  function isSupp(h) { return h.kind === "supp"; }
+  function inSection(h) { return kindOf(h) === (state.section === "supp" ? "supp" : "habit"); }
+  function active() { return state.habits.filter(function (h) { return !h.archived && inSection(h); }); }
+  function archivedHabits() { return state.habits.filter(function (h) { return h.archived && inSection(h); }); }
+  function activeHabitsOnly() { return state.habits.filter(function (h) { return !h.archived && kindOf(h) === "habit"; }); }
+  function noun(plural) { return state.section === "supp" ? (plural ? "supplements" : "supplement") : (plural ? "habits" : "habit"); }
+  // supplements: one tap per dose, up to h.doses a day; a day counts once every dose is taken
+  function doses(h) { var n = +h.doses; return n >= 1 && n <= 4 ? n : 1; }
+  function maxLevel(h) { return isSupp(h) ? doses(h) : 4; }
+  function isDone(h, k) { return (h.log[k] || 0) >= (isSupp(h) ? doses(h) : 1); }
+  function cellColor(h, lvl) {
+    if (!isSupp(h) || !lvl) return levelColor(h.color, lvl);
+    return levelColor(h.color, Math.max(1, Math.round(lvl / doses(h) * 4)));
+  }
+  function lvlText(h, lvl) { return isSupp(h) ? lvl + "/" + doses(h) : "×" + lvl; }
+  function stockInfo(h) {
+    if (!isSupp(h) || h.stock == null || h.stock === "") return null;
+    var per = Math.max(1, +h.perDose || 1), left = Math.max(0, +h.stock || 0);
+    var days = Math.floor(left / (per * doses(h)));
+    return { left: left, days: days, low: days < 7 };
+  }
 
   /* ---------- dates ---------- */
   function iso(d) {
@@ -753,7 +774,7 @@ button.chip:hover { color: var(--tint); }
 
   /* ---------- storage ---------- */
   function serialize() {
-    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks });
+    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section });
   }
   /* ---------- undo ---------- */
   // Every data change goes through scheduleSave, so that is where the previous state is remembered.
@@ -886,13 +907,13 @@ button.chip:hover { color: var(--tint); }
   /* ---------- stats ---------- */
   function countFor(h, y) {
     var n = 0, total = 0;
-    for (var k in h.log) { if (h.log[k] > 0) { total++; if (k.slice(0, 4) === String(y)) n++; } }
+    for (var k in h.log) { if (isDone(h, k)) { total++; if (k.slice(0, 4) === String(y)) n++; } }
     return { year: n, all: total };
   }
   /* ---------- weekly targets ---------- */
   // h.perWeek 1-6 = "N days a week" (weeks run Sunday to Saturday, like the grid columns). Missing or 7 = daily.
   function perWeek(h) { var n = +h.perWeek; return n >= 1 && n <= 6 ? n : 7; }
-  function isWeekly(h) { return perWeek(h) < 7; }
+  function isWeekly(h) { return !isSupp(h) && perWeek(h) < 7; }
   function weekOf(key) { var d = parseISO(key); return iso(addDays(d, -d.getDay())); }
   function weekCounts(h) {
     var out = {};
@@ -918,7 +939,7 @@ button.chip:hover { color: var(--tint); }
   function streakFor(h) { return isWeekly(h) ? weekStreaks(h) : Object.assign(streaks(h), { unit: "day" }); }
 
   function streaks(h) {
-    var keys = Object.keys(h.log).filter(function (k) { return h.log[k] > 0; }).sort();
+    var keys = Object.keys(h.log).filter(function (k) { return isDone(h, k); }).sort();
     if (!keys.length) return { current: 0, best: 0 };
     var best = 1, run = 1;
     for (var i = 1; i < keys.length; i++) {
@@ -927,8 +948,8 @@ button.chip:hover { color: var(--tint); }
       if (run > best) best = run;
     }
     var current = 0, cursor = new Date();
-    if (!h.log[iso(cursor)]) cursor = addDays(cursor, -1);
-    while (h.log[iso(cursor)] > 0) { current++; cursor = addDays(cursor, -1); }
+    if (!isDone(h, iso(cursor))) cursor = addDays(cursor, -1);
+    while (isDone(h, iso(cursor))) { current++; cursor = addDays(cursor, -1); }
     return { current: current, best: best };
   }
 
@@ -1009,7 +1030,7 @@ button.chip:hover { color: var(--tint); }
         cell.setAttribute("aria-label", cell.title);
       } else {
         var lvl = h.log[key] || 0;
-        cell.style.background = levelColor(h.color, lvl);
+        cell.style.background = cellColor(h, lvl);
         if (key === t) cell.className += " today-cell";
         if (key > t) cell.className += " future";
         cell.dataset.date = key;
@@ -1021,7 +1042,7 @@ button.chip:hover { color: var(--tint); }
           cell.style.setProperty("--dot", h.color);
           cell.style.backgroundImage = "radial-gradient(circle, var(--dot) 0 var(--dot-r), transparent calc(var(--dot-r) + .7px))";
         }
-        cell.title = prettyDate(key) + " — " + (lvl ? lvl + "×" : rest ? "rest day (weekly target met)" : "nothing logged");
+        cell.title = prettyDate(key) + " — " + (lvl ? (isSupp(h) ? lvl + " of " + doses(h) + (doses(h) === 1 ? " dose" : " doses") : lvl + "×") : rest ? "rest day (weekly target met)" : "nothing logged");
         cell.setAttribute("aria-label", h.name + ", " + cell.title);
         if (state.view === "week") {
           cell.className += " has-num";
@@ -1059,13 +1080,15 @@ button.chip:hover { color: var(--tint); }
       if (active().length) wrap.appendChild(todayStrip());
       if (!active().length) {
         var e = el("div", "empty");
-        var allArchived = state.habits.length > 0;
-        e.innerHTML = allArchived
-          ? "<h3>All your habits are archived</h3><div>Unarchive some, or start a fresh one.</div>"
-          : "<h3>No habits yet</h3><div>Add the first one and start filling squares.</div>";
+        var allArchived = archivedHabits().length > 0;
+        e.innerHTML = state.section === "supp"
+          ? (allArchived ? "<h3>All your supplements are archived</h3><div>Unarchive some, or add a new one.</div>"
+                         : "<h3>No supplements yet</h3><div>Add what you take, how many doses a day, and tick them off.</div>")
+          : (allArchived ? "<h3>All your habits are archived</h3><div>Unarchive some, or start a fresh one.</div>"
+                         : "<h3>No habits yet</h3><div>Add the first one and start filling squares.</div>");
         wrap.appendChild(e);
         var b0 = el("button", "btn primary");
-        b0.textContent = "Add a habit";
+        b0.textContent = "Add a " + noun();
         b0.style.marginTop = "14px";
         b0.onclick = addHabit;
         e.appendChild(b0);
@@ -1120,6 +1143,7 @@ button.chip:hover { color: var(--tint); }
     var top = el("div", "masthead toolbar");
     var left = el("div", "brand");
     left.appendChild(focusButton());
+    left.appendChild(suppButton());
     var ttl = el("div", "brand-title");
     if (state.focus) {
       var tdy = sessionsIn(1);
@@ -1127,7 +1151,7 @@ button.chip:hover { color: var(--tint); }
       ttl.appendChild(el("span", "tick", fmtDur(sumSecs(tdy)) + " today \u00B7 " + tdy.length + (tdy.length === 1 ? " session" : " sessions")));
     } else {
       var dnow = new Date();
-      ttl.appendChild(el("h1", null, "HabitGrid"));
+      ttl.appendChild(el("h1", null, state.section === "supp" ? "Supplements" : "HabitGrid"));
       ttl.appendChild(el("span", "tick", (DAY_LABELS_FULL[dnow.getDay()] + " " + MONTHS[dnow.getMonth()] + " " + dnow.getDate() + ", " + dnow.getFullYear()).toLowerCase()));
     }
     left.appendChild(ttl);
@@ -1224,10 +1248,11 @@ button.chip:hover { color: var(--tint); }
       tile.setAttribute("aria-label", h.name + ", today: " + (n ? "logged ×" + n : "not logged"));
 
       var dot = el("span", "dot");
-      if (n) dot.style.background = levelColor(h.color, n);
+      if (n) dot.style.background = cellColor(h, n);
       tile.appendChild(dot);
       tile.appendChild(el("span", null, h.name));
-      if (n) tile.appendChild(el("span", "n", "×" + n));
+      if (n) tile.appendChild(el("span", "n", lvlText(h, n)));
+      else if (isSupp(h) && doses(h) > 1) tile.appendChild(el("span", "n", "0/" + doses(h)));
       if (isWeekly(h)) { var ws = weekStreaks(h); tile.appendChild(el("span", "n", ws.thisWeek + "/" + ws.need + " wk")); }
 
       stepper(tile, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
@@ -1242,7 +1267,7 @@ button.chip:hover { color: var(--tint); }
   // Reorder only touches active habits; archived ones keep their slots.
   function applyActiveOrder(order) {
     var i = 0;
-    state.habits = state.habits.map(function (h) { return h.archived ? h : order[i++]; });
+    state.habits = state.habits.map(function (h) { return h.archived || !inSection(h) ? h : order[i++]; });
   }
   function moveHabit(id, to, act) {
     var order = active();
@@ -1260,7 +1285,7 @@ button.chip:hover { color: var(--tint); }
     var box = el("div", "reorder");
     var head = el("div", "reorder-head");
     var left = el("div");
-    left.appendChild(el("b", null, "Arrange habits"));
+    left.appendChild(el("b", null, "Arrange " + noun(true)));
     left.appendChild(el("div", "hint", "Top of the list shows first. Drag ⠿ or use the arrows."));
     var done = el("button", "btn primary", "Done");
     done.onclick = function () { state.reordering = false; render(); };
@@ -1357,7 +1382,7 @@ button.chip:hover { color: var(--tint); }
 
   function windowCount(h) {
     var s = span(), a = iso(s.start), b = iso(s.end), n = 0;
-    for (var k in h.log) { if (h.log[k] > 0 && k >= a && k <= b) n++; }
+    for (var k in h.log) { if (isDone(h, k) && k >= a && k <= b) n++; }
     return n;
   }
 
@@ -1379,8 +1404,9 @@ button.chip:hover { color: var(--tint); }
     var actions = el("div", "card-actions");
     var logBtn = el("button", "btn");
     var t = today();
-    logBtn.textContent = dense ? (h.log[t] ? "×" + h.log[t] : "log") : (h.log[t] ? "logged ×" + h.log[t] : "log today");
-    logBtn.title = "Log today";
+    var verb = isSupp(h) ? "take" : "log";
+    logBtn.textContent = h.log[t] ? (dense ? "" : (isSupp(h) ? "taken " : "logged ")) + lvlText(h, h.log[t]) : (dense ? verb : verb + " today");
+    logBtn.title = (isSupp(h) ? "Mark a dose taken today" : "Log today") + ". Right-click or long-press to step back.";
     stepper(logBtn, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
     var edit = el("button", "icon-btn", "✎");
     edit.title = "Edit habit";
@@ -1429,11 +1455,14 @@ button.chip:hover { color: var(--tint); }
       ? [[st.current, sk], [st.best, "longest"], [windowCount(h), "last 5 wks"]]
       : [[st.current, sk], [st.best, "longest"], [c.year, "days in " + state.year], [c.all, "all time"]];
     if (st.unit === "wk" && state.view !== "week") defs.splice(1, 0, [st.thisWeek + "/" + st.need, "this week"]);
+    var stk = stockInfo(h);
+    if (stk) defs.push([stk.left, "left · ~" + stk.days + "d", stk.low]);
     var stats = el("div", "stats");
     defs.forEach(function (s, idx) {
       var box = el("div", "stat");
       var v = el("div", "v", String(s[0]));
       if (idx === 0 && s[0] > 0) v.style.color = h.color;
+      if (s[2]) { v.style.color = "var(--danger)"; box.title = "Running low: about " + stk.days + " days left"; }
       box.appendChild(v);
       box.appendChild(el("div", "k", s[1]));
       stats.appendChild(box);
@@ -1468,11 +1497,12 @@ button.chip:hover { color: var(--tint); }
     name.oninput = function () { h.name = name.value; scheduleSave(); };
     f1.appendChild(name); box.appendChild(f1);
 
+    var supp = isSupp(h);
     var f2 = el("div", "field");
-    f2.appendChild(el("label", null, "What counts as done"));
+    f2.appendChild(el("label", null, supp ? "Dose & timing" : "What counts as done"));
     var note = document.createElement("input");
     note.type = "text"; note.value = h.note; note.maxLength = 80;
-    note.placeholder = "e.g. 20 pages before bed";
+    note.placeholder = supp ? "e.g. 1 capsule with breakfast" : "e.g. 20 pages before bed";
     note.oninput = function () { h.note = note.value; scheduleSave(); };
     f2.appendChild(note); box.appendChild(f2);
 
@@ -1485,7 +1515,42 @@ button.chip:hover { color: var(--tint); }
     };
     f2b.appendChild(startInput); box.appendChild(f2b);
 
+    if (supp) {
+      var fD = el("div", "field");
+      fD.appendChild(el("label", null, "Doses per day"));
+      var dseg = el("div", "seg target-seg");
+      [1, 2, 3, 4].forEach(function (n) {
+        var b = el("button", null, n + "×");
+        b.type = "button";
+        b.setAttribute("aria-pressed", doses(h) === n);
+        b.onclick = function () { h.doses = n; scheduleSave(); render(); };
+        dseg.appendChild(b);
+      });
+      fD.appendChild(dseg);
+      box.appendChild(fD);
+
+      var fS = el("div", "field");
+      fS.appendChild(el("label", null, "Pills left (optional, counts down as you take them)"));
+      var srow = el("div", "num-row");
+      var stock = document.createElement("input");
+      stock.type = "number"; stock.min = 0; stock.max = 9999; stock.inputMode = "numeric"; stock.placeholder = "—";
+      stock.value = h.stock == null ? "" : h.stock;
+      stock.setAttribute("aria-label", "Pills left");
+      stock.onchange = function () {
+        if (stock.value === "") delete h.stock; else h.stock = clampInt(stock.value, 0, 9999, 0);
+        scheduleSave(); render();
+      };
+      var per = document.createElement("input");
+      per.type = "number"; per.min = 1; per.max = 20; per.inputMode = "numeric"; per.value = h.perDose || 1;
+      per.setAttribute("aria-label", "Pills per dose");
+      per.onchange = function () { h.perDose = clampInt(per.value, 1, 20, 1); scheduleSave(); render(); };
+      srow.appendChild(stock); srow.appendChild(el("span", null, "left ·")); srow.appendChild(per); srow.appendChild(el("span", null, "per dose"));
+      fS.appendChild(srow);
+      box.appendChild(fS);
+    }
+
     var fT = el("div", "field");
+    if (supp) fT.hidden = true;
     fT.appendChild(el("label", null, "Target"));
     var tseg = el("div", "seg target-seg");
     [[7, "Every day"], [6, "6×"], [5, "5×"], [4, "4×"], [3, "3×"], [2, "2×"], [1, "1×"]].forEach(function (o) {
@@ -1501,6 +1566,7 @@ button.chip:hover { color: var(--tint); }
     box.appendChild(fT);
 
     var fz = el("label", "check");
+    if (supp) fz.hidden = true;
     var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !focusOff(h);
     cb.onchange = function () { h.noFocus = !cb.checked; scheduleSave(); };
     fz.appendChild(cb); fz.appendChild(document.createTextNode("Offer in the focus timer"));
@@ -1615,7 +1681,10 @@ button.chip:hover { color: var(--tint); }
         if (!data || !Array.isArray(data.habits)) throw 0;
         importFocus(data);
         state.habits = data.habits.map(function (h) {
-          return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined, perWeek: +h.perWeek >= 1 && +h.perWeek <= 6 ? +h.perWeek : undefined };
+          return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined, perWeek: +h.perWeek >= 1 && +h.perWeek <= 6 ? +h.perWeek : undefined,
+            kind: h.kind === "supp" ? "supp" : undefined, doses: +h.doses >= 1 && +h.doses <= 4 ? +h.doses : undefined,
+            stock: isFinite(+h.stock) && h.stock !== null && h.stock !== "" ? Math.max(0, Math.round(+h.stock)) : undefined,
+            perDose: +h.perDose >= 1 ? Math.round(+h.perDose) : undefined };
         });
         scheduleSave("Imported data"); render();
       } catch (e) {
@@ -1681,7 +1750,7 @@ button.chip:hover { color: var(--tint); }
     var head = el("div", "drawer-head");
     var hl = el("div");
     hl.appendChild(el("b", null, "Archive"));
-    hl.appendChild(el("div", "hint", "Archived habits leave your grid but keep all their history."));
+    hl.appendChild(el("div", "hint", "Archived " + noun(true) + " leave your grid but keep all their history."));
     var close = el("button", "icon-btn", "✕");
     close.title = "Close (Esc)";
     close.setAttribute("aria-label", "Close archive");
@@ -1733,7 +1802,7 @@ button.chip:hover { color: var(--tint); }
     var act = active();
     var s2 = el("div", "drawer-sec");
     var h2 = el("div", "drawer-sec-head");
-    h2.appendChild(el("span", null, "Current habits (" + act.length + ")"));
+    h2.appendChild(el("span", null, "Current " + noun(true) + " (" + act.length + ")"));
     if (act.length) {
       var aa = el("button", "btn danger", act.length > 1 ? "Archive all" : "Archive");
       aa.onclick = function () {
@@ -1777,11 +1846,14 @@ button.chip:hover { color: var(--tint); }
   // dir +1: tap to log, stacking up to 4, then a 5th tap clears. dir -1: step back one level.
   function bump(h, date, dir) {
     var cur = h.log[date] || 0;
-    var next = dir < 0 ? Math.max(0, cur - 1) : (cur + 1) % 5;
+    var next = dir < 0 ? Math.max(0, cur - 1) : (cur + 1) % (maxLevel(h) + 1);
     if (next === cur) return;
     if (next === 0) delete h.log[date]; else h.log[date] = next;
+    var stk = stockInfo(h);
+    if (stk) h.stock = Math.max(0, stk.left - (next - cur) * Math.max(1, +h.perDose || 1));
     var when = date === today() ? "today" : md(date);
-    scheduleSave(h.name + " " + when + ": " + (next ? "×" + next : "cleared"));
+    scheduleSave(h.name + " " + when + ": " + (next ? lvlText(h, next) : "cleared"));
+
     // keep keyboard focus on the same square after the re-render
     var focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.date === date;
     render();
@@ -1817,9 +1889,10 @@ button.chip:hover { color: var(--tint); }
     });
   }
   function addHabit() {
-    var used = state.habits.map(function (h) { return h.color.toLowerCase(); });
+    var used = active().map(function (h) { return h.color.toLowerCase(); });
     var color = PALETTE.find(function (p) { return used.indexOf(p) === -1; }) || PALETTE[state.habits.length % PALETTE.length];
-    var h = mkHabit("New habit", "", color, today());
+    var h = mkHabit(state.section === "supp" ? "New supplement" : "New habit", "", color, today());
+    if (state.section === "supp") { h.kind = "supp"; h.doses = 1; }
     state.habits.push(h);
     state.editing = h.id;
     scheduleSave();
@@ -1918,7 +1991,7 @@ button.chip:hover { color: var(--tint); }
   }
   function targetList() {
     var out = [];
-    active().forEach(function (h) { if (focusOff(h)) return; out.push({ id: h.id, name: h.name, color: h.color, kind: "long", src: "habit" }); });
+    activeHabitsOnly().forEach(function (h) { if (focusOff(h)) return; out.push({ id: h.id, name: h.name, color: h.color, kind: "long", src: "habit" }); });
     state.targets.forEach(function (t) {
       if (!t.done) out.push({ id: t.id, name: t.name, color: t.color, kind: t.kind, src: "custom" });
     });
@@ -1972,7 +2045,7 @@ button.chip:hover { color: var(--tint); }
   function syncHabit(tid, date) {
     if (!linkOn()) return false;
     var h = findHabit(tid);
-    if (!h || h.archived || date < h.start) return false;
+    if (!h || h.archived || isSupp(h) || date < h.start) return false;
     var lvl = levelFor(tid, date), cur = h.log[date] || 0;
     if (lvl <= cur) return false;
     if (!h.link) h.link = {};
@@ -2115,11 +2188,27 @@ button.chip:hover { color: var(--tint); }
   }
 
   /* ----- hidden entry button ----- */
+  var PILL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>';
+  function suppButton() {
+    var on = state.section === "supp" && !state.focus;
+    var b = el("button", "fbtn" + (on ? " open" : ""));
+    b.id = "suppBtn"; b.type = "button";
+    b.innerHTML = PILL_ICON;
+    b.title = on ? "Back to habits" : "Supplements";
+    b.setAttribute("aria-label", on ? "Back to habits" : "Open supplement tracker");
+    b.setAttribute("aria-pressed", on);
+    b.onclick = function () {
+      state.section = on ? "habit" : "supp";
+      state.focus = false; state.editing = null; state.reordering = false;
+      scheduleSave(); render();
+    };
+    return b;
+  }
   function focusButton() {
     var b = el("button", "fbtn" + (state.focus ? " open" : "") + (tm.running ? " live" : ""));
     b.id = "fbtn"; b.type = "button";
     b.innerHTML = STOPWATCH_ICON + '<i class="pulse"></i>';
-    b.title = state.focus ? "Back to habits" : "Focus Time";
+    b.title = state.focus ? "Back to " + noun(true) : "Focus Time";
     b.setAttribute("aria-label", state.focus ? "Back to habits" : "Open Focus Time tracker");
     b.setAttribute("aria-pressed", state.focus);
     b.onclick = function () {
@@ -2747,7 +2836,7 @@ button.chip:hover { color: var(--tint); }
     var box = el("div", "hp");
     box.appendChild(el("div", "hp-label", "Habits offered in the picker"));
     var row = el("div", "hpills");
-    active().forEach(function (h) {
+    activeHabitsOnly().forEach(function (h) {
       var on = !focusOff(h);
       var b = el("button", "hpill" + (on ? " on" : ""));
       b.type = "button";
@@ -2765,7 +2854,7 @@ button.chip:hover { color: var(--tint); }
       };
       row.appendChild(b);
     });
-    if (!active().length) row.appendChild(el("span", "note", "No habits yet."));
+    if (!activeHabitsOnly().length) row.appendChild(el("span", "note", "No habits yet."));
     box.appendChild(row);
     return box;
   }
@@ -3162,6 +3251,13 @@ button.chip:hover { color: var(--tint); }
       var day = addDays(now, -r[1]), ti = info[r[0]];
       return { id: "demo-s" + i, tid: r[0], date: iso(day), secs: r[2] * 60, mode: r[3], note: r[4], ts: day.getTime() + (9 + (i % 9)) * 3600000, tname: ti.n, tcolor: ti.c, tkind: ti.k };
     });
+    // two supplements so the supplement tracker has something to show
+    [["Vitamin D3", "1 softgel with breakfast", "#e8c547", 1, 41, 1], ["Magnesium", "1 capsule, morning and night", "#818cf8", 2, 9, 1]].forEach(function (sp, si) {
+      var h = { id: "demo-p" + si, kind: "supp", name: sp[0], note: sp[1], color: sp[2], doses: sp[3], stock: sp[4], perDose: sp[5], start: iso(addDays(now, -70)), log: {} };
+      for (var d = 70; d >= 1; d--) { var r = rnd(); if (r < .82) h.log[iso(addDays(now, -d))] = sp[3]; else if (r < .9 && sp[3] > 1) h.log[iso(addDays(now, -d))] = 1; }
+      if (si === 0) h.log[todayKey] = 1;
+      habits.push(h);
+    });
     return { habits: habits, targets: targets, sessions: sessions };
   }
 
@@ -3185,6 +3281,7 @@ button.chip:hover { color: var(--tint); }
         state.habits = Array.isArray(d.habits) ? d.habits : seed();
         if (VIEWS.indexOf(d.view) > -1) state.view = d.view;
         if (WEEK_OPTIONS.indexOf(d.weeks) > -1) state.weeks = d.weeks;
+        if (d.section === "supp") state.section = "supp";
         if (Array.isArray(d.sessions)) state.sessions = d.sessions;
         if (Array.isArray(d.targets)) state.targets = d.targets;
         if (d.fcfg && typeof d.fcfg === 'object') state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
