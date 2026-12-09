@@ -534,24 +534,36 @@ input.pdate { max-width: 220px; }
 .bk-panel .note { margin-top: 10px; line-height: 1.6; }
 
 /* ---------- 9. reorder ---------- */
-.reorder { background: var(--panel); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px; }
-.reorder-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.reorder-head b { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-.reorder-head .hint { color: var(--ink-3); font-size: 11.5px; margin-top: 2px; }
-.reorder-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.reorder-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-height: 44px; user-select: none; }
-.reorder-row + .reorder-row { border-top: .5px solid var(--hairline); }
-.reorder-row .pos { width: 18px; text-align: right; color: var(--ink-3); font-size: 15px; font-variant-numeric: tabular-nums; flex: none; }
-.reorder-row .grip { touch-action: none; cursor: grab; color: var(--ink-3); font-size: 18px; line-height: 1; padding: 6px 8px; margin: -6px -4px; flex: none; }
-.reorder-row .grip:hover { color: var(--ink); }
-.reorder-row .sq { width: 11px; height: 11px; border-radius: 2px; flex: none; }
-.reorder-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reorder-row .row-actions { display: flex; gap: 2px; flex: none; }
-.reorder-row .row-actions button { background: none; border: 0; color: var(--tint); border-radius: 8px; width: 36px; height: 36px; font-size: 13px; line-height: 1; }
-.reorder-row .row-actions button:hover:not(:disabled) { background: var(--fill); }
-.reorder-row .row-actions button:disabled { opacity: .22; cursor: default; }
-.reorder-row.dragging { position: relative; z-index: 2; cursor: grabbing; background: var(--panel-2); border-radius: var(--r-row); box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
-.reorder-row.dragging .grip { cursor: grabbing; }
+/* reorder: jiggling cards, drag in place, floating ✓ / ✕ bar */
+@keyframes jiggle { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+.cards.arranging { padding-bottom: 90px; }
+.cards.arranging > .card {
+  animation: jiggle .3s ease-in-out infinite alternate; cursor: grab;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.cards.arranging > .card:nth-child(2n) { animation-duration: .34s; animation-direction: alternate-reverse; }
+.cards.arranging > .card:nth-child(3n) { animation-duration: .28s; }
+.cards.arranging > .card > * { pointer-events: none; }
+.cards.arranging > .card:focus-visible { outline: 2px solid var(--tint); outline-offset: 3px; }
+.cards.arranging > .card.lifted, .cards.arranging > .card.settling { animation: none; }
+.cards.arranging > .card.lifted { position: relative; z-index: 40; cursor: grabbing; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+.cards.dragging, .cards.dragging > .card { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) {
+  .cards.arranging > .card { animation: none; outline: 1.5px dashed var(--hairline-2); outline-offset: -1.5px; }
+}
+@keyframes bar-in { from { opacity: 0; transform: translate(-50%, 18px); } }
+.arrange-bar {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 20px; border-radius: 999px;
+  background: var(--glass); border: .5px solid var(--hairline); box-shadow: 0 14px 44px rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  animation: bar-in .32s var(--ease);
+}
+.arrange-t { font-size: 14px; color: var(--ink-2); white-space: nowrap; margin-right: 4px; }
+.arrange-bar button { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; font-size: 16px; cursor: pointer; }
+.arrange-x { background: var(--fill); color: var(--ink); }
+.arrange-ok { background: var(--tint); color: var(--tint-ink); }
+.arrange-bar button:active { transform: scale(.94); }
 
 /* ---------- 10. archive sheet (right panel; bottom sheet on phones) and shared lists ---------- */
 .drawer-overlay {
@@ -719,7 +731,7 @@ input.pdate { max-width: 220px; }
 .focus .drawer-empty { line-height: 1.6; }
 
 /* ---------- 12. accessibility & motion ---------- */
-:is(.btn, .seg button, .cell, .swatch, input, textarea, .today-tile, .picker-btn, .hicon, .icon-btn, .modesw-btn, .fbtn, .reorder-row .grip, .reorder-row .row-actions button):focus-visible {
+:is(.btn, .seg button, .cell, .swatch, input, textarea, .today-tile, .picker-btn, .hicon, .icon-btn, .modesw-btn, .fbtn):focus-visible {
   outline: var(--focus-ring); outline-offset: 1px;
 }
 .check input[type="checkbox"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
@@ -777,7 +789,7 @@ input.pdate { max-width: 220px; }
 
   var VIEWS = ["compact", "year", "month", "week"];
   var WEEK_OPTIONS = [8, 12, 20];
-  var state = { section: "habit", sheets: [], printOpen: false, habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, focusAct: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
+  var state = { section: "habit", sheets: [], printOpen: false, habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, arrangeOrder: null, arrangeFocus: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
   var memoryOnly = false;
   var saveTimer = null;
 
@@ -1199,10 +1211,8 @@ input.pdate { max-width: 220px; }
       wrap.appendChild(focusView());
     } else if (state.printOpen) {
       wrap.appendChild(printView());
-    } else if (state.reordering) {
-      wrap.appendChild(reorderPanel());
     } else {
-      if (active().length) wrap.appendChild(todayStrip());
+      if (active().length && !state.reordering) wrap.appendChild(todayStrip());
       if (!active().length) {
         var e = el("div", "empty");
         var allArchived = archivedHabits().length > 0;
@@ -1225,12 +1235,24 @@ input.pdate { max-width: 220px; }
           e.appendChild(b1);
         }
       }
-      var cards = el("div", "cards" + (state.manage ? " managing" : "") + (state.view === "compact" ? " compact" : state.view === "week" ? " week" : state.view === "month" ? " month" : " year"));
-      active().forEach(function (h) { cards.appendChild(habitCard(h)); });
+      var cards = el("div", "cards" + (state.reordering ? " arranging" : "") + (state.manage ? " managing" : "") + (state.view === "compact" ? " compact" : state.view === "week" ? " week" : state.view === "month" ? " month" : " year"));
+      var list = arrangedActive();
+      list.forEach(function (h, i) {
+        var c = habitCard(h);
+        if (state.reordering) arrangeCard(c, h, cards, i, list.length);
+        cards.appendChild(c);
+      });
       wrap.appendChild(cards);
     }
     wrap.appendChild(dataPanel());
     root.appendChild(wrap);
+    if (state.reordering && !state.focus && !state.printOpen) {
+      root.appendChild(arrangeBar());
+      if (state.arrangeFocus) {
+        var fc = root.querySelector('.cards.arranging > .card[data-id="' + state.arrangeFocus + '"]');
+        if (fc) fc.focus();
+      }
+    }
     if (!tm.running) document.title = "HabitGrid";
     if (state.archiveOpen) {
       root.appendChild(archiveDrawer());
@@ -1247,16 +1269,6 @@ input.pdate { max-width: 220px; }
       var ob = root.querySelector(".acct-drawer .drawer-body"), had = !!ob;
       root.appendChild(acctDrawer());
       if (had) { var nb2 = root.querySelector(".acct-drawer .drawer-body"); if (nb2) nb2.scrollTop = keepScroll; }
-    }
-
-    if (state.focusAct) {
-      var f = state.focusAct; state.focusAct = null;
-      var row = root.querySelector('.reorder-row[data-id="' + f.id + '"]');
-      if (row) {
-        var b = row.querySelector('[data-act="' + f.act + '"]');
-        if (b && b.disabled) b = row.querySelector('[data-act="' + { top: "down", up: "down", down: "up", bottom: "up" }[f.act] + '"]');
-        if (b) b.focus();
-      }
     }
   }
 
@@ -1355,9 +1367,9 @@ input.pdate { max-width: 220px; }
     more.appendChild(ab);
 
     if (active().length > 1) {
-      var rb = el("button", "btn" + (state.reordering ? " primary" : ""), state.reordering ? "Done" : "⇅ Reorder");
-      rb.title = "Choose which habits appear first and last";
-      rb.onclick = function () { state.reordering = !state.reordering; state.editing = null; render(); };
+      var rb = el("button", "btn" + (state.reordering ? " primary" : ""), state.reordering ? "✓ Done" : "⇅ Reorder");
+      rb.title = state.reordering ? "Save this order" : "Drag the cards into the order you want";
+      rb.onclick = function () { if (state.reordering) endReorder(true); else startReorder(); };
       more.appendChild(rb);
     }
 
@@ -1438,115 +1450,160 @@ input.pdate { max-width: 220px; }
     var i = 0;
     state.habits = state.habits.map(function (h) { return h.archived || !inSection(h) ? h : order[i++]; });
   }
-  function moveHabit(id, to, act) {
-    var order = active();
-    var from = order.findIndex(function (x) { return x.id === id; });
-    if (from < 0 || to < 0 || to >= order.length || to === from) return;
-    var item = order.splice(from, 1)[0];
-    order.splice(to, 0, item);
-    applyActiveOrder(order);
-    state.focusAct = { id: id, act: act };
-    scheduleSave();
+  /* ---------- reorder: cards jiggle in place; drag them, then ✓ keeps the order or ✕ cancels ---------- */
+  // Nothing is saved while arranging: the pending order lives in state.arrangeOrder until ✓.
+  function startReorder() {
+    state.reordering = true; state.arrangeOrder = active().map(function (h) { return h.id; });
+    state.editing = null;
+    var m = document.getElementById("tbMore"); if (m) m.classList.remove("open");
     render();
   }
-
-  function reorderPanel() {
-    var box = el("div", "reorder");
-    var head = el("div", "reorder-head");
-    var left = el("div");
-    left.appendChild(el("b", null, "Arrange " + noun(true)));
-    left.appendChild(el("div", "hint", "Top of the list shows first. Drag ⠿ or use the arrows."));
-    var done = el("button", "btn primary", "Done");
-    done.onclick = function () { state.reordering = false; render(); };
-    head.appendChild(left); head.appendChild(done);
-    box.appendChild(head);
-
-    var list = el("ol", "reorder-list");
-    var actv = active();
-    var n = actv.length;
-    actv.forEach(function (h, i) {
-      var row = el("li", "reorder-row");
-      row.dataset.id = h.id;
-      row.appendChild(el("span", "pos", String(i + 1)));
-
-      var grip = el("span", "grip", "⠿");
-      grip.title = "Drag to reorder";
-      grip.setAttribute("aria-hidden", "true");
-      grip.addEventListener("pointerdown", function (e) { startRowDrag(e, grip, row, list); });
-      row.appendChild(grip);
-
-      var sq = el("span", "sq"); sq.style.background = h.color;
-      row.appendChild(sq);
-      row.appendChild(el("span", "name", h.name));
-
-      var acts = el("span", "row-actions");
-      [
-        { act: "top",    sym: "⤒", title: "Move to first", to: 0,     off: i === 0 },
-        { act: "up",     sym: "▲", title: "Move up",       to: i - 1, off: i === 0 },
-        { act: "down",   sym: "▼", title: "Move down",     to: i + 1, off: i === n - 1 },
-        { act: "bottom", sym: "⤓", title: "Move to last",  to: n - 1, off: i === n - 1 }
-      ].forEach(function (a) {
-        var b = el("button", null, a.sym);
-        b.type = "button";
-        b.title = a.title + " — " + h.name;
-        b.setAttribute("aria-label", a.title + ": " + h.name);
-        b.dataset.act = a.act;
-        b.disabled = a.off;
-        b.onclick = function () { moveHabit(h.id, a.to, a.act); };
-        acts.appendChild(b);
-      });
-      row.appendChild(acts);
-      list.appendChild(row);
-    });
-    box.appendChild(list);
-    return box;
+  function endReorder(keep) {
+    var ids = state.arrangeOrder;
+    state.reordering = false; state.arrangeOrder = null; state.arrangeFocus = null;
+    if (keep && ids) {
+      var cur = active(), byId = {};
+      cur.forEach(function (h) { byId[h.id] = h; });
+      var order = ids.map(function (id) { return byId[id]; }).filter(Boolean);
+      cur.forEach(function (h) { if (order.indexOf(h) < 0) order.push(h); });
+      if (order.some(function (h, i) { return h !== cur[i]; })) { applyActiveOrder(order); scheduleSave("Reordered " + noun(true)); }
+    }
+    render();
+  }
+  function arrangedActive() {
+    var a = active();
+    if (!state.reordering || !state.arrangeOrder) return a;
+    var pos = {};
+    state.arrangeOrder.forEach(function (id, i) { pos[id] = i; });
+    return a.slice().sort(function (x, y) { return (x.id in pos ? pos[x.id] : 1e9) - (y.id in pos ? pos[y.id] : 1e9); });
+  }
+  function syncArrangeOrder(box) {
+    state.arrangeOrder = Array.prototype.map.call(box.querySelectorAll(":scope > .card"), function (c) { return c.dataset.id; });
   }
 
-  // Pointer Events: one code path for mouse, touch and pen. The grip itself
-  // captures the pointer, so moves keep arriving even when the finger leaves it.
-  function startRowDrag(e, grip, row, list) {
-    if (e.button != null && e.button > 0) return;
-    e.preventDefault();
-    var pid = e.pointerId;
-    try { grip.setPointerCapture(pid); } catch (err) {}
-    row.classList.add("dragging");
-
-    function renumber() {
-      Array.prototype.forEach.call(list.children, function (r, i) { r.firstChild.textContent = String(i + 1); });
+  // Lift a card and let it follow the pointer; the others slide aside (FLIP) as it passes over them.
+  function beginDrag(card, box, x0, y0) {
+    var r0 = card.getBoundingClientRect(), offX = x0 - r0.left, offY = y0 - r0.top, px = x0, py = y0, scrollT = null;
+    card.classList.add("lifted"); box.classList.add("dragging");
+    function layoutRect() { var t = card.style.transform; card.style.transform = "none"; var q = card.getBoundingClientRect(); card.style.transform = t; return q; }
+    function place() {
+      var q = layoutRect();
+      card.style.transform = "translate(" + (px - offX - q.left) + "px," + (py - offY - q.top) + "px) scale(1.04)";
     }
-    function move(ev) {
-      var others = Array.prototype.filter.call(list.children, function (r) { return r !== row; });
-      var before = null;
-      for (var i = 0; i < others.length; i++) {
-        var r = others[i].getBoundingClientRect();
-        if (ev.clientY < r.top + r.height / 2) { before = others[i]; break; }
+    function others() { return Array.prototype.filter.call(box.querySelectorAll(":scope > .card"), function (c) { return c !== card; }); }
+    function flip(mutate) {
+      var os = others(), before = os.map(function (c) { return c.getBoundingClientRect(); });
+      mutate();
+      os.forEach(function (c, i) {
+        var a = before[i], b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+        if (!dx && !dy) return;
+        c.style.transition = "none"; c.style.translate = dx + "px " + dy + "px";
+        c.getBoundingClientRect();
+        c.style.transition = "translate .26s cubic-bezier(.2, .8, .2, 1)"; c.style.translate = "0px 0px";
+        c._moving = Date.now();
+      });
+    }
+    function hitTest() {
+      var os = others(), now = Date.now();
+      for (var i = 0; i < os.length; i++) {
+        if (os[i]._moving && now - os[i]._moving < 270) continue; // still sliding: don't bounce back onto it
+        var q = os[i].getBoundingClientRect();
+        if (px >= q.left && px <= q.right && py >= q.top && py <= q.bottom) return os[i];
       }
-      if (before) { if (row.nextSibling !== before) list.insertBefore(row, before); }
-      else if (list.lastChild !== row) list.appendChild(row);
-      renumber();
-      if (ev.clientY < 70) window.scrollBy(0, -14);
-      else if (ev.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
+      return null;
+    }
+    function move(x, y) {
+      px = x; py = y;
+      var hit = hitTest();
+      if (hit) {
+        var kids = Array.prototype.slice.call(box.children), ci = kids.indexOf(card), hi = kids.indexOf(hit);
+        flip(function () { box.insertBefore(card, hi > ci ? hit.nextSibling : hit); });
+        syncArrangeOrder(box);
+      }
+      place();
+      clearInterval(scrollT); scrollT = null;
+      var edge = y < 70 ? -1 : y > window.innerHeight - 90 ? 1 : 0;
+      if (edge) scrollT = setInterval(function () { window.scrollBy(0, edge * 12); place(); }, 16);
     }
     function end() {
-      grip.removeEventListener("pointermove", move);
-      grip.removeEventListener("pointerup", end);
-      grip.removeEventListener("pointercancel", end);
-      try { grip.releasePointerCapture(pid); } catch (err) {}
-      row.classList.remove("dragging");
-      var order = Array.prototype.map.call(list.children, function (r) { return r.dataset.id; });
-      var cur = active();
-      var changed = order.some(function (id, i) { return cur[i].id !== id; });
-      if (changed) {
-        var byId = {};
-        cur.forEach(function (h) { byId[h.id] = h; });
-        applyActiveOrder(order.map(function (id) { return byId[id]; }));
-        scheduleSave();
-      }
-      render();
+      clearInterval(scrollT);
+      card.classList.remove("lifted"); card.classList.add("settling"); box.classList.remove("dragging");
+      card.style.transition = "transform .22s cubic-bezier(.2, .8, .2, 1)";
+      card.style.transform = "translate(0px, 0px) scale(1)";
+      setTimeout(function () { card.style.transition = ""; card.style.transform = ""; card.classList.remove("settling"); }, 240);
+      syncArrangeOrder(box);
     }
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", end);
-    grip.addEventListener("pointercancel", end);
+    place();
+    return { move: move, end: end };
+  }
+
+  function arrangeCard(card, h, box, i, n) {
+    card.dataset.id = h.id;
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-roledescription", "movable card");
+    card.setAttribute("aria-label", h.name + ", position " + (i + 1) + " of " + n + ". Drag, or use the arrow keys to move it.");
+    // mouse and pen: drag straight away (after a few pixels, so a click does nothing)
+    card.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      e.preventDefault();
+      var x0 = e.clientX, y0 = e.clientY, d = null;
+      function mv(ev) {
+        if (!d && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 4) d = beginDrag(card, box, x0, y0);
+        if (d) d.move(ev.clientX, ev.clientY);
+      }
+      function up() { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); if (d) d.end(); }
+      document.addEventListener("pointermove", mv);
+      document.addEventListener("pointerup", up);
+    });
+    // touch: hold briefly to pick up, so a normal swipe still scrolls the page
+    var holdT = null, sx = 0, sy = 0, picked = null;
+    card.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      holdT = setTimeout(function () {
+        holdT = null; picked = beginDrag(card, box, sx, sy);
+        if (navigator.vibrate) navigator.vibrate(8);
+      }, 220);
+    }, { passive: true });
+    card.addEventListener("touchmove", function (e) {
+      var t = e.touches[0];
+      if (picked) { e.preventDefault(); picked.move(t.clientX, t.clientY); return; }
+      if (holdT && Math.abs(t.clientX - sx) + Math.abs(t.clientY - sy) > 10) { clearTimeout(holdT); holdT = null; }
+    }, { passive: false });
+    function tend() { if (holdT) { clearTimeout(holdT); holdT = null; } if (picked) { picked.end(); picked = null; } }
+    card.addEventListener("touchend", tend);
+    card.addEventListener("touchcancel", tend);
+    card.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    // keyboard
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); endReorder(true); return; }
+      if (e.key === "Escape") { e.preventDefault(); endReorder(false); return; }
+      var d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      var o = state.arrangeOrder, a = o.indexOf(h.id), b = a + d;
+      if (b < 0 || b >= o.length) return;
+      o.splice(a, 1); o.splice(b, 0, h.id);
+      state.arrangeFocus = h.id;
+      render();
+    });
+  }
+
+  var TICK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  function arrangeBar() {
+    var bar = el("div", "arrange-bar");
+    bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Rearranging " + noun(true));
+    var coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    bar.appendChild(el("span", "arrange-t", coarse ? "Hold a card, then drag" : "Drag cards to rearrange"));
+    var x = el("button", "arrange-x", "✕"); x.type = "button";
+    x.setAttribute("aria-label", "Cancel, keep the old order"); x.title = "Cancel (Esc)";
+    x.onclick = function () { endReorder(false); };
+    var ok = el("button", "arrange-ok"); ok.type = "button"; ok.innerHTML = TICK_ICON;
+    ok.setAttribute("aria-label", "Save this order"); ok.title = "Save order (Enter)";
+    ok.onclick = function () { endReorder(true); };
+    bar.appendChild(x); bar.appendChild(ok);
+    return bar;
   }
 
   function windowCount(h) {
