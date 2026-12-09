@@ -6,6 +6,8 @@
 
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%230e1117%22/%3E%3Crect%20x=%226%22%20y=%226%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%231b2a20%22/%3E%3Crect%20x=%2225%22%20y=%226%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%231f6f3e%22/%3E%3Crect%20x=%2244%22%20y=%226%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%232ea35a%22/%3E%3Crect%20x=%226%22%20y=%2225%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%231f6f3e%22/%3E%3Crect%20x=%2225%22%20y=%2225%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%232ea35a%22/%3E%3Crect%20x=%2244%22%20y=%2225%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%234ade80%22/%3E%3Crect%20x=%226%22%20y=%2244%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%232ea35a%22/%3E%3Crect%20x=%2225%22%20y=%2244%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%234ade80%22/%3E%3Crect%20x=%2244%22%20y=%2244%22%20width=%2214%22%20height=%2214%22%20rx=%223%22%20fill=%22%234ade80%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAC6ElEQVR42u3dIU6kQRCA0ZkOBgEJiuBwHACL4x54DIfB4LkHDssBcDgkAoHlAmPoqi56et47QNefnS+9O5nNX9vTs/MN7NL8ESAOxIE4EAfiQByIA3EgDsQB4kAciANxIA7EgTjYc0eJZ51cHOc+3PfnT+JpZ3dXuY/39fyeeNrl423u4308vARP2Kb8H9L0LHITSc8iN5H0LLISaZOXET9/aBnx84eWETy/TV5GcMroMoJTRpcRnNLmL6N7Vk0Z3bNqyojM8m2FAXFUXhsdEyuvjY6JlddG90Q3B+JAHIgDcSAOxIE4EAfiQBwgDsSBOBAH4kAciANxIA7EAeJAHIgDcSAO9j2O3DerpE/MfbNK+sT4m1X+qmOim4MxcVReHh2zKi+PjlmVl0ffrFb/mVVOqemje0pNH91T2j9+cjXnj+4jeP7oPiLnbxOXDnubYMSybxPEP0gRB4gDcSAOxIE4EAfiQByIA3EgDtgtcwGg38Qjbt7ucx/v9fopeELOT/Y27E2VRVYibfIyNktv2BtdRvD8NnkZwSmTb9gbXUZwSpu/jO5Zk2/YqykjMsu3FQbEYcNeZGLltdE90c2BOBAH4kAciANxIA7EgTgQB4gDcSAOxIE4EAfiQByIA3GAOBAH4kAciIN9j8OGvcjE+JtV/qpjopuDMXHYsBeZVXl59M1q9Z9Z5ZTJN+zV9NE9pf3jJ1dz/swb9gr6iJyfuePN2wQjln2bIP5BijhAHIgDcSAOxIE4EAfiQByIA3HAbpkLAP0mvtjj5fxkb8Peko/XJi9js/SGvc3aCwBt2ItMWXkBoA17kVkWAHKQX2Vt2ItMtACQQ705EAfiAHEgDsSBOBAH4kAciANxIA4QB+JAHIgDcSAOxIE4EAfiAHEgDkrjsGEvMtECQA74rxUb9iKz1l8AaMNeZMr6CwBt2Fv18TJ3vHmb4GKPZwEgvq0gDsSBOBAH4kAciANxIA4QB+JAHIgDcTCXXybpLJDRHLtoAAAAAElFTkSuQmCC">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>HabitGrid</title>
@@ -103,7 +105,8 @@ html, body { margin: 0; padding: 0; background: var(--canvas); }
 #root {
   font-family: var(--font); background: var(--canvas); color: var(--ink);
   min-height: 100vh; width: 100%; box-sizing: border-box;
-  padding: 8px clamp(16px, 3.5vw, 48px) 64px;
+  padding: max(8px, env(safe-area-inset-top)) max(clamp(16px, 3.5vw, 48px), env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(clamp(16px, 3.5vw, 48px), env(safe-area-inset-left));
+
   font-size: 15px; line-height: 1.4; letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
 }
@@ -162,7 +165,7 @@ html.demo .data-panel { display: none; }
 .seg button:disabled { opacity: .35; cursor: default; }
 
 /* fields: filled, no outline, 16px so iOS never zooms */
-input[type="text"], input[type="date"], input[type="number"], textarea {
+input[type="text"], input[type="date"], input[type="month"], input[type="number"], textarea {
   font-family: var(--font); font-size: 16px; background: var(--fill); color: var(--ink);
   border: 0; border-radius: var(--r-ctl); padding: 10px 12px; color-scheme: inherit;
 }
@@ -208,6 +211,40 @@ button.chip:hover { color: var(--tint); }
 .masthead .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-height: 36px; }
 .masthead .seg { align-items: stretch; }
 .masthead .seg button { font-size: 15px; }
+/* toolbar order on wide screens: year arrows, weeks, views, Manage, Archive, Reorder, Print, +, theme */
+.tb-more { display: contents; }
+.masthead-right > .year-nav { order: -2; }
+.tb-more > .wseg { order: -1; }
+.tb-more > .theme-tog { order: 10; }
+.tb-more-btn, .mob-label { display: none; }
+@media (max-width: 600px) {
+  .masthead { gap: 10px; }
+  .brand { width: 100%; }
+  .brand-title { flex-wrap: wrap; row-gap: 0; column-gap: 10px; }
+  .brand h1 { font-size: 28px; }
+  .brand .tick { font-size: 13px; white-space: normal; }
+  .masthead-right { width: 100%; flex-wrap: wrap; position: relative; }
+  .masthead-right > .viewseg { flex: 1; min-width: 0; }
+  .masthead-right > .viewseg button { flex: 1; padding: 5px 4px; font-size: 14px; }
+  .masthead-right > .year-nav { order: 5; width: 100%; justify-content: center; }
+  .tb-more-btn { display: inline-flex; width: 40px; padding: 0; font-size: 20px; line-height: 1; }
+  .tb-more {
+    display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 230px;
+    flex-direction: column; align-items: stretch; gap: 6px; padding: 8px;
+    background: var(--glass); border: .5px solid var(--hairline); border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+    -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  }
+  .tb-more.open { display: flex; }
+  .tb-more > * { order: 0 !important; }
+  .tb-more .btn { justify-content: flex-start; width: 100%; gap: 8px; }
+  .tb-more .seg { display: flex; }
+  .tb-more .seg button { flex: 1; }
+  .mob-label { display: inline; font-size: 15px; }
+  .print-cfg { padding: 16px; }
+  .tpl-list { grid-template-columns: 1fr; }
+  .tpl span { display: none; }
+  .tpl.on span { display: block; }
+}
 .theme-tog button { display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0; color: var(--ink-3); }
 .theme-tog button[aria-pressed="true"] { color: var(--ink); }
 .theme-tog svg { display: block; }
@@ -655,7 +692,8 @@ input.pdate { max-width: 220px; }
 @media (pointer: coarse) {
   .btn, .picker-btn, .today-tile { min-height: 44px; }
   .seg button { min-height: 36px; }
-  .icon-btn, .hicon, .modesw-btn { width: 44px; height: 44px; }
+  .icon-btn, .hicon, .modesw-btn, .drawer-row .icon-btn { width: 44px; height: 44px; }
+  .icon-btn.armed { width: auto; }
   .btn.ico { min-width: 44px; }
   input[type="text"], input[type="date"], input[type="number"] { min-height: 44px; }
   .masthead .btn { min-height: 36px; }
@@ -1227,9 +1265,12 @@ input.pdate { max-width: 220px; }
     next.onclick = function () { if (state.year < new Date().getFullYear()) { state.year++; render(); } };
     nav.appendChild(prev); nav.appendChild(num); nav.appendChild(next);
     if (state.view === "year") m.appendChild(nav);
+    // secondary controls: inline on wide screens, inside the "⋯" menu on phones
+    var more = el("div", "tb-more");
+    more.id = "tbMore";
 
     if (state.view === "compact") {
-      var wseg = el("div", "seg");
+      var wseg = el("div", "seg wseg");
       wseg.title = "How many weeks each card shows";
       WEEK_OPTIONS.forEach(function (n) {
         var wb = el("button", null, n + "w");
@@ -1237,10 +1278,10 @@ input.pdate { max-width: 220px; }
         wb.onclick = function () { state.weeks = n; scheduleSave(); render(); };
         wseg.appendChild(wb);
       });
-      m.appendChild(wseg);
+      more.appendChild(wseg);
     }
 
-    var seg = el("div", "seg");
+    var seg = el("div", "seg viewseg");
     [["compact", "Compact"], ["year", "Year"], ["month", "Month"], ["week", "Week"]].forEach(function (v) {
       var b = el("button", null, v[1]);
       b.setAttribute("aria-pressed", state.view === v[0]);
@@ -1253,7 +1294,7 @@ input.pdate { max-width: 220px; }
     mb.setAttribute("aria-pressed", state.manage);
     mb.title = "Turn on to reveal archive controls on each habit";
     mb.onclick = function () { state.manage = !state.manage; if (!state.manage) state.editing = null; render(); };
-    m.appendChild(mb);
+    more.appendChild(mb);
 
     var nArch = archivedHabits().length;
     var ab = el("button", "btn" + (state.archiveOpen ? " primary" : ""), "Archive");
@@ -1261,13 +1302,13 @@ input.pdate { max-width: 220px; }
     ab.title = "View archived habits, or archive current ones";
     if (nArch) ab.appendChild(el("span", "badge", String(nArch)));
     ab.onclick = function () { openArchive(); };
-    m.appendChild(ab);
+    more.appendChild(ab);
 
     if (active().length > 1) {
       var rb = el("button", "btn" + (state.reordering ? " primary" : ""), state.reordering ? "Done" : "⇅ Reorder");
       rb.title = "Choose which habits appear first and last";
       rb.onclick = function () { state.reordering = !state.reordering; state.editing = null; render(); };
-      m.appendChild(rb);
+      more.appendChild(rb);
     }
 
     var prb = el("button", "btn ico");
@@ -1275,7 +1316,10 @@ input.pdate { max-width: 220px; }
     prb.title = "Print a tracker sheet, or scan a filled one";
     prb.setAttribute("aria-label", "Print or scan a paper tracker");
     prb.onclick = function () { state.printOpen = true; state.editing = null; state.reordering = false; render(); window.scrollTo(0, 0); };
-    m.appendChild(prb);
+    prb.appendChild(el("span", "mob-label", "Print / scan"));
+    more.appendChild(prb);
+    more.appendChild(themeToggle());
+    m.appendChild(more);
 
     var pb = el("button", "btn primary plusbtn");
     pb.type = "button";
@@ -1284,7 +1328,24 @@ input.pdate { max-width: 220px; }
     pb.setAttribute("aria-label", "Add a habit card");
     pb.onclick = addHabit;
     m.appendChild(pb);
-    m.appendChild(themeToggle());
+
+    var mo = el("button", "btn tb-more-btn", "⋯");
+    mo.type = "button";
+    mo.setAttribute("aria-label", "More: manage, archive, reorder, print, appearance");
+    mo.setAttribute("aria-expanded", "false");
+    mo.setAttribute("aria-controls", "tbMore");
+    mo.onclick = function (e) {
+      e.stopPropagation();
+      var open = !more.classList.contains("open");
+      more.classList.toggle("open", open); mo.setAttribute("aria-expanded", open);
+      if (open) {
+        var away = function (ev) {
+          if (!more.contains(ev.target) && ev.target !== mo) { more.classList.remove("open"); mo.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); }
+        };
+        document.addEventListener("pointerdown", away, true);
+      }
+    };
+    m.appendChild(mo);
     return top;
   }
 
@@ -3069,8 +3130,9 @@ input.pdate { max-width: 220px; }
     return c;
   }
 
-  /* ---------- weekly backup (to a folder on this computer, or a download as fallback) ---------- */
-  var BKEY = "habitgrid.backup.v1", BK_DAYS = 7, BK_KEEP = 12;
+  /* ---------- auto backup: daily to a folder on this computer (newest 2 kept), or a weekly download reminder ---------- */
+  var BKEY = "habitgrid.backup.v1", BK_KEEP = 2;
+  function bkEvery() { return bk.on ? 1 : 7; } // days between backups
   var ICON_FOLDERCOG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.98a2 2 0 0 1 1.69.9l.66 1.2A2 2 0 0 0 12 6h8a2 2 0 0 1 2 2v3.3"/><path d="m14.305 19.53.923-.382"/><path d="m15.228 16.852-.923-.383"/><path d="m16.852 15.228-.383-.923"/><path d="m16.852 20.772-.383.924"/><path d="m19.148 15.228.383-.923"/><path d="m19.53 21.696-.382-.924"/><path d="m20.772 16.852.924-.383"/><path d="m20.772 19.148.924.383"/><circle cx="18" cy="18" r="3"/></svg>';
   var bk = { last: 0, done: false, on: false, folder: "", snooze: 0 };
   var bkUI = { open: false, msg: "", err: false, busy: false, needAllow: false };
@@ -3103,7 +3165,7 @@ input.pdate { max-width: 220px; }
     });
   }
 
-  function bkDue() { if (isDemo()) return false; return Date.now() - bk.last >= BK_DAYS * 86400000 && Date.now() >= bk.snooze; }
+  function bkDue() { if (isDemo()) return false; return Date.now() - bk.last >= bkEvery() * 86400000 - 3600000 && Date.now() >= bk.snooze; }
   function bkDaysAgo() { return Math.floor((Date.now() - bk.last) / 86400000); }
   function backupJSON() { return JSON.stringify(JSON.parse(serialize()), null, 2); }
 
@@ -3191,8 +3253,8 @@ input.pdate { max-width: 220px; }
     b.setAttribute("role", "status");
     var days = bkDaysAgo();
     var t = bkUI.needAllow
-      ? "Weekly backup is due. Allow access to “" + bk.folder + "” to save it."
-      : (bk.on ? "Weekly backup is due." : "It's been " + days + " days since your last backup.");
+      ? "Today's backup is due. Allow access to “" + bk.folder + "” to save it."
+      : (bk.on ? "Today's backup is due." : "It's been " + days + " days since your last backup.");
     b.appendChild(el("span", "bk-t", t));
     var act = el("div", "bk-a");
     var go = el("button", "btn primary", bk.on ? (bkUI.needAllow ? "Allow & back up" : "Back up now") : "Download backup");
@@ -3251,7 +3313,7 @@ input.pdate { max-width: 220px; }
 
     if (bkUI.msg) { var m = el("div", "bk-msg" + (bkUI.err ? " err" : ""), bkUI.msg); p.appendChild(m); }
     p.appendChild(el("div", "note", bkSupported
-      ? "Every 7 days, when you open the app, a file named habitgrid-backup-DATE.json is saved into the folder you pick. The newest " + BK_KEEP + " are kept. Your browser may ask you to allow access once per session. Pick a new, empty folder."
+      ? "Once a day, when you open the app, a file named habitgrid-backup-DATE.json is saved into the folder you pick. Only the newest " + BK_KEEP + " are kept; older ones are deleted. Your browser may ask you to allow access once per session. Pick a new, empty folder."
       : "This browser (Safari, Firefox, iPhone) can't write to a folder. You'll get a reminder every 7 days to download a copy, and you can save it to Files or iCloud Drive. For fully automatic folder backups, open the app in Chrome or Edge on a computer."));
     return p;
   }
@@ -4096,6 +4158,11 @@ input.pdate { max-width: 220px; }
     };
     var ab = el("div", "tm-actions"); ab.appendChild(apply); wrap.appendChild(ab);
     return wrap;
+  }
+
+  /* ---------- offline / install ---------- */
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
 
   /* ---------- boot ---------- */
