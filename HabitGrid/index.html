@@ -233,6 +233,9 @@ button.chip:hover { color: var(--tint); }
 .acct-who + .btn { margin-bottom: 6px; }
 .acct-choice { display: grid; gap: 8px; margin-top: 12px; }
 .acct-drawer .drawer-sec + .drawer-sec { margin-top: 18px; }
+.acct-steps { margin: 8px 0 10px; padding-left: 20px; color: var(--ink-2); font-size: 13px; display: grid; gap: 4px; }
+.acct-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.acct-src { width: 100%; height: 120px; font: 11px ui-monospace, Menlo, monospace; margin-top: 8px; }
 @media (max-width: 600px) {
   .masthead { gap: 10px; }
   .brand { width: 100%; }
@@ -4273,7 +4276,7 @@ input.pdate { max-width: 220px; }
       if (snap.metadata.hasPendingWrites) return;          // our own write, not yet confirmed
       if (snap.metadata.fromCache && !cloud.linked) return;  // first decision waits for the server's copy
       var d = snap.exists ? snap.data() : null;
-      cloud.meta = d ? { at: +d.at || 0, bkAt: +d.bkAt || 0, bkSlot: d.bkSlot || "" } : null;
+      cloud.meta = d ? { at: +d.at || 0, bkAt: +d.bkAt || 0, bkSlot: d.bkSlot || "", wkey: d.wkey || "" } : null;
       if (!cloud.linked && !cloud.choose) firstSync(u.uid, d);
       else if (cloud.linked && d && d.device !== sync.device && (+d.at || 0) > sync.at) takeRemote(d, "Updated from another device");
       if (cloud.status !== "error") setCloud(navigator.onLine === false ? "offline" : "online");
@@ -4326,7 +4329,8 @@ input.pdate { max-width: 220px; }
       rec.bkAt = at; rec.bkSlot = slot; cloud.backups = null;
     }
     batch.set(fdoc, rec, { merge: true });
-    cloud.meta = { at: at, bkAt: rec.bkAt || m.bkAt || 0, bkSlot: rec.bkSlot || m.bkSlot || "" };
+    if (m.wkey) batch.set(db.collection("widgets").doc(m.wkey), { uid: cloud.user.uid, at: at, json: JSON.stringify(widgetFeed()) });
+    cloud.meta = { at: at, bkAt: rec.bkAt || m.bkAt || 0, bkSlot: rec.bkSlot || m.bkSlot || "", wkey: m.wkey || "" };
     sync.uid = cloud.user.uid; sync.at = at; syncSave();
     paintCloud();
     batch.commit().then(function () {
@@ -4340,7 +4344,7 @@ input.pdate { max-width: 220px; }
     // the copy that loses goes into a backup slot, so the choice can be reversed
     fdoc.collection("backups").doc(slot).set({ data: keepLocal ? d.data : serialize(), at: at, device: keepLocal ? (d.device || "") : sync.device,
       note: keepLocal ? "Cloud copy replaced at sign-in" : "This device's copy replaced at sign-in" });
-    cloud.meta = { at: +d.at || 0, bkAt: at, bkSlot: slot };
+    cloud.meta = { at: +d.at || 0, bkAt: at, bkSlot: slot, wkey: d.wkey || "" };
     fdoc.set({ bkAt: at, bkSlot: slot }, { merge: true });
     cloud.linked = true; cloud.backups = null;
     if (keepLocal) pushNow(); else takeRemote(d, "Using your cloud data");
@@ -4377,6 +4381,86 @@ input.pdate { max-width: 220px; }
     if (!ms) return "never";
     var d = new Date(ms), t = d.toTimeString().slice(0, 5);
     return (iso(d) === today() ? "today" : shortDate(iso(d))) + " " + t;
+  }
+
+  /* home-screen widget (Scriptable): a small read-only summary at widgets/{random key}, rewritten on every sync */
+  var WIDGET_DAYS = 35;
+  function widgetFeed() {
+    var t = today(), now = new Date();
+    function pack(list) {
+      return list.slice(0, 12).map(function (h) {
+        var wc = weekCounts(h), sk = streakFor(h), days = "";
+        for (var i = WIDGET_DAYS - 1; i >= 0; i--) {
+          var st = dayState(h, iso(addDays(now, -i)), wc);
+          days += st === "pre" ? "-" : st === "rest" ? "r" : String(Math.min(9, st || 0));
+        }
+        var o = { n: h.name, c: h.color, d: days, m: maxLevel(h), s: sk.current, u: sk.unit, done: isDone(h, t) };
+        if (sk.unit === "wk") o.wk = sk.thisWeek + "/" + sk.need;
+        var si = stockInfo(h);
+        if (si) { o.left = si.days; o.low = si.low; }
+        return o;
+      });
+    }
+    var live = state.habits.filter(function (h) { return !h.archived; });
+    return {
+      v: 1, at: Date.now(), today: t, url: location.origin + location.pathname,
+      habits: pack(live.filter(function (h) { return kindOf(h) === "habit"; })),
+      supps: pack(live.filter(function (h) { return kindOf(h) === "supp"; }))
+    };
+  }
+  function newWidgetKey() {
+    var a = new Uint8Array(18); crypto.getRandomValues(a);
+    return Array.from(a, function (b) { return "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]; }).join("");
+  }
+  function setWidgetKey(key) {   // key "" turns the widget feed off
+    var m = cloud.meta || {}, old = m.wkey;
+    if (old) firebase.firestore().collection("widgets").doc(old).delete().catch(function () {});
+    cloud.meta = Object.assign({}, m, { wkey: key });
+    fdoc.set({ wkey: key ? key : firebase.firestore.FieldValue.delete() }, { merge: true });
+    if (key) pushNow();
+    render();
+  }
+  var widgetSrc = null;
+  function widgetScript() {
+    var c = window.HABITGRID_FIREBASE || {};
+    return widgetSrc && widgetSrc.replace("__PROJECT__", c.projectId || "").replace("__APIKEY__", c.apiKey || "").replace("__KEY__", (cloud.meta && cloud.meta.wkey) || "");
+  }
+  function widgetSec() {
+    var ws = el("div", "drawer-sec");
+    ws.appendChild(el("b", null, "Home-screen widget"));
+    var key = cloud.meta && cloud.meta.wkey;
+    if (!key) {
+      ws.appendChild(el("div", "note", "Show your grid on the iPhone home or lock screen with the free Scriptable app. The widget reads a small summary (names, recent days, streaks) from a private link only it knows."));
+      var on = el("button", "btn", "Set up widget"); on.type = "button";
+      on.onclick = function () { setWidgetKey(newWidgetKey()); };
+      ws.appendChild(on);
+      return ws;
+    }
+    if (widgetSrc === null) { widgetSrc = ""; fetch("scriptable-widget.js").then(function (r) { return r.text(); }).then(function (t) { widgetSrc = t; if (state.acctOpen) render(); }).catch(function () { widgetSrc = null; }); }
+    var ol = el("ol", "acct-steps");
+    ["Install Scriptable from the App Store.",
+     "Tap Copy widget script below, open Scriptable, tap +, paste, and name it HabitGrid.",
+     "On the home screen, long-press › Edit Home Screen › + › Scriptable. Pick a size, then tap the widget and choose the HabitGrid script.",
+     "Optional: set its Parameter to supp to show supplements instead."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+    ws.appendChild(ol);
+    var row = el("div", "acct-row");
+    var cp = el("button", "btn primary", widgetSrc ? "Copy widget script" : "Loading…"); cp.type = "button"; cp.disabled = !widgetSrc;
+    cp.onclick = function () {
+      var src = widgetScript();
+      (navigator.clipboard ? navigator.clipboard.writeText(src) : Promise.reject()).then(function () { toast("Widget script copied"); }, function () {
+        var ta = document.createElement("textarea"); ta.value = src; ta.className = "acct-src"; ta.readOnly = true;
+        cp.parentNode.parentNode.appendChild(ta); ta.focus(); ta.select();
+      });
+    };
+    var nk = el("button", "btn", "New private link"); nk.type = "button";
+    nk.title = "Old widgets stop working; copy the script again afterwards";
+    nk.onclick = function () { setWidgetKey(newWidgetKey()); toast("New link made. Copy the script again into Scriptable."); };
+    var off = el("button", "btn", "Turn off"); off.type = "button";
+    off.onclick = function () { setWidgetKey(""); };
+    row.appendChild(cp); row.appendChild(nk); row.appendChild(off);
+    ws.appendChild(row);
+    ws.appendChild(el("div", "note", "It refreshes about every 15–60 minutes (iOS decides). Anyone with the copied script can read the summary, so don't share it."));
+    return ws;
   }
 
   function accountButton() {
@@ -4463,6 +4547,7 @@ input.pdate { max-width: 220px; }
         bs.appendChild(ul);
       }
       body.appendChild(bs);
+      body.appendChild(widgetSec());
     }
     d.appendChild(body);
     overlay.appendChild(d);
@@ -4487,7 +4572,7 @@ input.pdate { max-width: 220px; }
       resetUndoBase();
       timerInit();
       render();
-      window.HabitGridDemo = { buildSheet: buildSheet, printOpts: printOpts, printUI: printUI }; // for automated checks of print/scan
+      window.HabitGridDemo = { buildSheet: buildSheet, printOpts: printOpts, printUI: printUI, widgetFeed: widgetFeed }; // for automated checks of print/scan
       return;
     }
     if (raw) {

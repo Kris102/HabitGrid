@@ -36,6 +36,15 @@ The app is then live at `https://habitgrid-yourname.web.app`.
 - **iPhone:** open the URL in Safari, tap **Share › Add to Home Screen**. It then runs like an app, and works offline too.
 - The dot on the cloud button shows the sync state: green means synced, orange means syncing, grey means offline (changes sync later), and red means it needs you.
 
+## iPhone widget (Scriptable)
+1. Install **Scriptable** (free) from the App Store.
+2. In HabitGrid (signed in), open the cloud panel and tap **Set up widget**, then **Copy widget script**.
+3. In Scriptable, tap **+**, paste, and name the script `HabitGrid`.
+4. Long-press the home screen and choose **Edit Home Screen**. Tap **+**, choose **Scriptable**, pick small, medium or large, and add it. Tap the new widget, set **Script** to HabitGrid, and set **When Interacting** to **Run Script**.
+5. Optional: set **Parameter** to `supp` to show supplements. Lock-screen widgets work too.
+
+The widget refreshes about every 15–60 minutes; iOS decides when. It updates whenever any of your devices syncs. **New private link** in the panel cuts off old copies of the script.
+
 ## Backups
 - **Cloud:** once a day a copy goes into one of two slots. Only the newest 2 are kept. Restore them from the cloud panel; Undo works after a restore.
 - **Folder** (Chrome/Edge on a computer, folder button at the bottom of the page): a file is saved daily and only the newest 2 are kept.
