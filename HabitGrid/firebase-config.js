@@ -1,11 +1,8 @@
-// Cloud sync settings. Leave as null to keep HabitGrid local-only.
-// To turn on Google sign-in + sync, follow SETUP-CLOUD.md and paste your web app config below.
-window.HABITGRID_FIREBASE = null;
-/*
+// Cloud sync settings (Firebase project habitgrid-f3r2t). These values are public by design;
+// the Firestore security rules (firestore.rules) are what keep each user's data private.
 window.HABITGRID_FIREBASE = {
-  apiKey: "…",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  appId: "…"
+  apiKey: "AIzaSyBY25hmgk6tmOxNsGwrI1uLS9Vodx2XIgU",
+  authDomain: "habitgrid-f3r2t.firebaseapp.com",
+  projectId: "habitgrid-f3r2t",
+  appId: "1:522539552390:web:7f83d01008c7ae03328b07"
 };
-*/
