@@ -254,6 +254,21 @@ button.chip:hover { color: var(--tint); }
 .today-tile .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--empty); box-shadow: inset 0 0 0 1.5px var(--hairline-2); }
 .today-tile.on .dot { box-shadow: none; }
 .today-tile .n { font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 12px; }
+.cell, .today-tile, .card-actions .btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* undo toast */
+.toast {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 80;
+  display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px);
+  padding: 10px 10px 10px 16px; border-radius: 14px;
+  background: var(--ink); color: var(--canvas); font: 500 14px/1.3 var(--font);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .18s, transform .25s var(--ease);
+}
+.toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+.toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button { flex: none; background: none; border: 0; color: var(--tint); font: 600 14px var(--font); padding: 6px 8px; border-radius: 8px; min-height: 32px; }
+
 .today-tile.on .n { color: var(--ink-2); }
 
 /* ---------- 6. habit cards & grid ---------- */
@@ -734,7 +749,70 @@ button.chip:hover { color: var(--tint); }
   function serialize() {
     return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks });
   }
-  function scheduleSave() {
+  /* ---------- undo ---------- */
+  // Every data change goes through scheduleSave, so that is where the previous state is remembered.
+  // Rapid typing in one field (label "edit") collapses into one undo step.
+  var undoStack = [], lastSnap = null, lastPushAt = 0, lastLabel = "";
+  function dataSnap() { return JSON.stringify({ habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg }); }
+  function resetUndoBase() { lastSnap = dataSnap(); }
+  function trackUndo(label) {
+    var cur = dataSnap();
+    if (lastSnap !== null && cur !== lastSnap) {
+      var now = Date.now();
+      var merge = label === "edit" && lastLabel === "edit" && now - lastPushAt < 2500;
+      if (!merge) {
+        undoStack.push({ snap: lastSnap, label: label });
+        if (undoStack.length > 40) undoStack.shift();
+      }
+      lastPushAt = now; lastLabel = label;
+    }
+    lastSnap = cur;
+    return cur;
+  }
+  function undo() {
+    var u = undoStack.pop();
+    if (!u) { toast("Nothing to undo"); return; }
+    var d = JSON.parse(u.snap);
+    state.habits = d.habits; state.sessions = d.sessions; state.targets = d.targets; state.fcfg = d.fcfg;
+    if (state.editing && !findHabit(state.editing)) state.editing = null;
+    lastSnap = u.snap; lastLabel = "";
+    clearTimeout(saveTimer); setSaveState("saving…"); saveTimer = setTimeout(save, 400);
+    render();
+    toast("Undid: " + (u.label === "edit" ? "last edit" : u.label));
+  }
+  document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z") {
+      var t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return; // let fields undo their own typing
+      e.preventDefault(); undo();
+    }
+  });
+
+  /* toast: lives outside #root so re-renders don't remove it */
+  var toastTimer = null;
+  function toast(msg, withUndo) {
+    var t = document.getElementById("hgToast");
+    if (!t) {
+      t = document.createElement("div"); t.id = "hgToast"; t.className = "toast";
+      t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
+      document.body.appendChild(t);
+    }
+    t.innerHTML = "";
+    var s = document.createElement("span"); s.textContent = msg; t.appendChild(s);
+    if (withUndo) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo";
+      b.onclick = function () { hideToast(); undo(); };
+      t.appendChild(b);
+    }
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, withUndo ? 6000 : 2500);
+  }
+  function hideToast() { var t = document.getElementById("hgToast"); if (t) t.classList.remove("show"); }
+
+  function scheduleSave(label) {
+    trackUndo(label || "edit");
+    if (label) toast(label, true);
     clearTimeout(saveTimer);
     setSaveState("saving…");
     saveTimer = setTimeout(save, 400);
@@ -781,6 +859,7 @@ button.chip:hover { color: var(--tint); }
       if (Array.isArray(d.targets)) state.targets = d.targets;
       if (d.fcfg && typeof d.fcfg === "object") state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
       if (state.editing && !findHabit(state.editing)) state.editing = null;
+      resetUndoBase();
       render();
       setSaveState("synced from another tab");
     } catch (err) {}
@@ -1108,8 +1187,8 @@ button.chip:hover { color: var(--tint); }
       tile.appendChild(el("span", null, h.name));
       if (n) tile.appendChild(el("span", "n", "×" + n));
 
-      tile.addEventListener("click", function () { bump(h, t); });
-      tile.title = "Click to log, click again to stack up to 4";
+      stepper(tile, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
+      tile.title = "Click to log (stacks up to 4). Right-click or long-press to step back.";
       row.appendChild(tile);
     });
     box.appendChild(row);
@@ -1259,7 +1338,7 @@ button.chip:hover { color: var(--tint); }
     var t = today();
     logBtn.textContent = dense ? (h.log[t] ? "×" + h.log[t] : "log") : (h.log[t] ? "logged ×" + h.log[t] : "log today");
     logBtn.title = "Log today";
-    logBtn.onclick = function () { bump(h, t); };
+    stepper(logBtn, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
     var edit = el("button", "icon-btn", "✎");
     edit.title = "Edit habit";
     edit.setAttribute("aria-label", "Edit " + h.name);
@@ -1280,11 +1359,18 @@ button.chip:hover { color: var(--tint); }
     if (compact) scroll.style.setProperty("--n", String(state.weeks));
     else if (state.view === "month") scroll.style.setProperty("--n", String(span().weeks));
     scroll.appendChild(buildGrid(h));
-    scroll.addEventListener("click", function (ev) {
-      var c = ev.target.closest(".cell");
-      if (!c || !c.dataset.date) return;
-      if (c.dataset.date > today() || c.dataset.date < h.start) return;
-      bump(h, c.dataset.date);
+    function cellDate(target) {
+      var c = target.closest && target.closest(".cell");
+      if (!c || !c.dataset.date) return null;
+      if (c.dataset.date > today() || c.dataset.date < h.start) return null;
+      return c.dataset.date;
+    }
+    stepper(scroll, function (ev) { var d = cellDate(ev.target); if (d) bump(h, d, 1); },
+                    function (ev) { var d = cellDate(ev.target); if (d) bump(h, d, -1); return !!d; });
+    scroll.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Backspace" && ev.key !== "Delete" && ev.key !== "-") return;
+      var d = cellDate(ev.target);
+      if (d) { ev.preventDefault(); bump(h, d, -1); }
     });
     card.appendChild(scroll);
     if (!dense) setTimeout(function () { scroll.scrollLeft = scroll.scrollWidth; }, 0);
@@ -1392,7 +1478,7 @@ button.chip:hover { color: var(--tint); }
     del.onclick = function () {
       if (del.dataset.armed) {
         state.habits = state.habits.filter(function (x) { return x.id !== h.id; });
-        state.editing = null; scheduleSave(); render();
+        state.editing = null; scheduleSave("Deleted " + h.name); render();
       } else {
         del.dataset.armed = "1";
         del.textContent = "Delete forever?";
@@ -1471,14 +1557,14 @@ button.chip:hover { color: var(--tint); }
         state.habits = data.habits.map(function (h) {
           return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined };
         });
-        scheduleSave(); render();
+        scheduleSave("Imported data"); render();
       } catch (e) {
         flash.textContent = "That isn't valid habit JSON. Check the text and try again.";
       }
     };
     reset.onclick = function () {
       if (reset.dataset.armed) {
-        state.habits = seed(); wipeFocus(); state.editing = null; state.archiveOpen = false; scheduleSave(); render();
+        state.habits = seed(); wipeFocus(); state.editing = null; state.archiveOpen = false; scheduleSave("Reset everything"); render();
       } else {
         reset.dataset.armed = "1";
         reset.textContent = "Erase all habits and history?";
@@ -1503,25 +1589,25 @@ button.chip:hover { color: var(--tint); }
     var h = findHabit(id); if (!h || h.archived) return;
     h.archived = true; h.archivedAt = today();
     if (state.editing === id) state.editing = null;
-    scheduleSave(); render();
+    scheduleSave("Archived " + h.name); render();
   }
   function unarchiveHabit(id) {
     var h = findHabit(id); if (!h) return;
     delete h.archived; delete h.archivedAt;
-    scheduleSave(); render();
+    scheduleSave("Unarchived " + h.name); render();
   }
   function archiveAll() {
     active().forEach(function (h) { h.archived = true; h.archivedAt = today(); });
     state.editing = null; state.reordering = false;
-    scheduleSave(); render();
+    scheduleSave("Archived all habits"); render();
   }
   function unarchiveAll() {
     archivedHabits().forEach(function (h) { delete h.archived; delete h.archivedAt; });
-    scheduleSave(); render();
+    scheduleSave("Unarchived all"); render();
   }
   function deleteHabit(id) {
     state.habits = state.habits.filter(function (x) { return x.id !== id; });
-    scheduleSave(); render();
+    scheduleSave("Deleted habit"); render();
   }
 
   function archiveDrawer() {
@@ -1628,12 +1714,47 @@ button.chip:hover { color: var(--tint); }
   });
 
   /* ---------- actions ---------- */
-  function bump(h, date) {
+  // dir +1: tap to log, stacking up to 4, then a 5th tap clears. dir -1: step back one level.
+  function bump(h, date, dir) {
     var cur = h.log[date] || 0;
-    var next = (cur + 1) % 5;
+    var next = dir < 0 ? Math.max(0, cur - 1) : (cur + 1) % 5;
+    if (next === cur) return;
     if (next === 0) delete h.log[date]; else h.log[date] = next;
-    scheduleSave();
+    var when = date === today() ? "today" : md(date);
+    scheduleSave(h.name + " " + when + ": " + (next ? "×" + next : "cleared"));
+    // keep keyboard focus on the same square after the re-render
+    var focused = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.date === date;
     render();
+    if (focused) {
+      var c = document.querySelector('.cell[data-habit="' + h.id + '"][data-date="' + date + '"]');
+      if (c) c.focus();
+    }
+  }
+  // Tap/click = up. Right-click, or a 0.5 s press on touch screens = down.
+  // onDown may return false to say "not handled" (then the normal menu shows).
+  function stepper(node, onUp, onDown) {
+    var timer = null, fired = 0, sx = 0, sy = 0;
+    node.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      sx = e.clientX; sy = e.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        if (onDown(e) !== false) { fired = Date.now(); if (navigator.vibrate) navigator.vibrate(12); }
+      }, 500);
+    });
+    function cancel() { clearTimeout(timer); timer = null; }
+    node.addEventListener("pointermove", function (e) { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+    node.addEventListener("pointerup", cancel);
+    node.addEventListener("pointercancel", cancel);
+    node.addEventListener("click", function (e) {
+      if (Date.now() - fired < 800) { e.preventDefault(); return; } // the long-press already acted
+      onUp(e);
+    });
+    node.addEventListener("contextmenu", function (e) {
+      if (Date.now() - fired < 800) { e.preventDefault(); return; }
+      if (onDown(e) !== false) e.preventDefault();
+    });
   }
   function addHabit() {
     var used = state.habits.map(function (h) { return h.color.toLowerCase(); });
@@ -1819,7 +1940,7 @@ button.chip:hover { color: var(--tint); }
     var before = levelFor(s.tid, s.date);
     state.sessions = state.sessions.filter(function (x) { return x.id !== id; });
     unsyncHabit(s.tid, s.date, before);
-    scheduleSave(); render();
+    scheduleSave("Deleted session"); render();
   }
   function syncAllHabits() {
     var n = 0, seen = {};
@@ -2667,7 +2788,7 @@ button.chip:hover { color: var(--tint); }
         if (del.dataset.armed) {
           state.targets = state.targets.filter(function (x) { return x.id !== t.id; });
           if (tm.tid === t.id) tm.tid = null;
-          scheduleSave(); saveTimerState(); render();
+          scheduleSave("Deleted " + t.name); saveTimerState(); render();
         } else { del.dataset.armed = "1"; del.textContent = "Delete?"; del.classList.add("armed"); }
       };
       li.appendChild(sq); li.appendChild(info); li.appendChild(kb); if (t.done) li.appendChild(dn); li.appendChild(del);
@@ -2993,6 +3114,7 @@ button.chip:hover { color: var(--tint); }
       document.documentElement.classList.add("demo");
       state.habits = dd.habits; state.targets = dd.targets; state.sessions = dd.sessions;
       state.ready = true;
+      resetUndoBase();
       timerInit();
       render();
       return;
@@ -3012,6 +3134,7 @@ button.chip:hover { color: var(--tint); }
       if (!memoryOnly) save();
     }
     state.ready = true;
+    resetUndoBase();
     timerInit();
     backupInit();
     render();
