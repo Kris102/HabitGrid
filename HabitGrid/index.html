@@ -333,7 +333,13 @@ button.chip:hover { color: var(--tint); }
   cursor: default; opacity: .4; background: var(--empty) !important;
   background-image: repeating-linear-gradient(135deg, rgba(120, 120, 128, .16) 0 2px, transparent 2px 5px) !important;
 }
-.cell.has-num { display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px 4px; }
+.cell { --dot-r: calc(var(--cell) * .13); }
+.size-month .cell, .size-week .cell { --dot-r: 3px; }
+
+.target-seg { flex-wrap: wrap; justify-self: start; }
+.target-seg button { padding: 5px 10px; }
+.cell.has-num { display: flex;
+ align-items: flex-end; justify-content: flex-end; padding: 3px 4px; }
 .cell.has-num span { font-size: 11px; color: var(--cell-num); }
 
 /* grid sizes per view */
@@ -883,6 +889,34 @@ button.chip:hover { color: var(--tint); }
     for (var k in h.log) { if (h.log[k] > 0) { total++; if (k.slice(0, 4) === String(y)) n++; } }
     return { year: n, all: total };
   }
+  /* ---------- weekly targets ---------- */
+  // h.perWeek 1-6 = "N days a week" (weeks run Sunday to Saturday, like the grid columns). Missing or 7 = daily.
+  function perWeek(h) { var n = +h.perWeek; return n >= 1 && n <= 6 ? n : 7; }
+  function isWeekly(h) { return perWeek(h) < 7; }
+  function weekOf(key) { var d = parseISO(key); return iso(addDays(d, -d.getDay())); }
+  function weekCounts(h) {
+    var out = {};
+    for (var k in h.log) if (h.log[k] > 0 && k >= h.start) { var w = weekOf(k); out[w] = (out[w] || 0) + 1; }
+    return out;
+  }
+  // Streak in weeks that hit the target. This week only adds once it is met; until then it doesn't break the run.
+  function weekStreaks(h) {
+    var need = perWeek(h), wc = weekCounts(h), cur = 0, best = 0, run = 0;
+    var thisWeek = weekOf(today()), startWeek = weekOf(h.start);
+    var w = parseISO(thisWeek);
+    if ((wc[thisWeek] || 0) < need) w = addDays(w, -7);
+    while (iso(w) >= startWeek && (wc[iso(w)] || 0) >= need) { cur++; w = addDays(w, -7); }
+    var weeks = Object.keys(wc).sort();
+    for (var i = 0; i < weeks.length; i++) {
+      if (wc[weeks[i]] < need) { run = 0; continue; }
+      var prev = i > 0 ? weeks[i - 1] : null;
+      run = prev && wc[prev] >= need && iso(addDays(parseISO(prev), 7)) === weeks[i] ? run + 1 : 1;
+      if (run > best) best = run;
+    }
+    return { current: cur, best: Math.max(best, cur), unit: "wk", thisWeek: wc[thisWeek] || 0, need: need };
+  }
+  function streakFor(h) { return isWeekly(h) ? weekStreaks(h) : Object.assign(streaks(h), { unit: "day" }); }
+
   function streaks(h) {
     var keys = Object.keys(h.log).filter(function (k) { return h.log[k] > 0; }).sort();
     if (!keys.length) return { current: 0, best: 0 };
@@ -958,6 +992,7 @@ button.chip:hover { color: var(--tint); }
 
     var weeks = document.createElement("div");
     weeks.className = "weeks";
+    var weekly = isWeekly(h), need = perWeek(h), wc = weekly ? weekCounts(h) : null;
     for (var i = 0; i < s.weeks * 7; i++) {
       var day = addDays(s.gridStart, i);
       var key = iso(day);
@@ -979,7 +1014,14 @@ button.chip:hover { color: var(--tint); }
         if (key > t) cell.className += " future";
         cell.dataset.date = key;
         cell.dataset.habit = h.id;
-        cell.title = prettyDate(key) + " — " + (lvl ? lvl + "×" : "nothing logged");
+        // a day off inside a week that already hit its target: a dot, not a gap
+        var rest = weekly && !lvl && key <= t && (wc[weekOf(key)] || 0) >= need;
+        if (rest) {
+          cell.className += " rest";
+          cell.style.setProperty("--dot", h.color);
+          cell.style.backgroundImage = "radial-gradient(circle, var(--dot) 0 var(--dot-r), transparent calc(var(--dot-r) + .7px))";
+        }
+        cell.title = prettyDate(key) + " — " + (lvl ? lvl + "×" : rest ? "rest day (weekly target met)" : "nothing logged");
         cell.setAttribute("aria-label", h.name + ", " + cell.title);
         if (state.view === "week") {
           cell.className += " has-num";
@@ -1186,6 +1228,7 @@ button.chip:hover { color: var(--tint); }
       tile.appendChild(dot);
       tile.appendChild(el("span", null, h.name));
       if (n) tile.appendChild(el("span", "n", "×" + n));
+      if (isWeekly(h)) { var ws = weekStreaks(h); tile.appendChild(el("span", "n", ws.thisWeek + "/" + ws.need + " wk")); }
 
       stepper(tile, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
       tile.title = "Click to log (stacks up to 4). Right-click or long-press to step back.";
@@ -1376,14 +1419,16 @@ button.chip:hover { color: var(--tint); }
     if (!dense) setTimeout(function () { scroll.scrollLeft = scroll.scrollWidth; }, 0);
 
     var foot = el("div", "card-foot");
-    var st = streaks(h), c = countFor(h, state.year);
+    var st = streakFor(h), c = countFor(h, state.year);
+    var sk = st.unit === "wk" ? "wk streak" : "day streak";
     var defs = compact
-      ? [[st.current, "day streak"], [st.best, "longest"], [windowCount(h), "last " + state.weeks + " wks"]]
+      ? [[st.current, sk], [st.best, "longest"], [windowCount(h), "last " + state.weeks + " wks"]]
       : state.view === "week"
-      ? [[st.current, "day streak"], [windowCount(h), "this week"]]
+      ? [[st.current, sk], [windowCount(h), "this week"]]
       : state.view === "month"
-      ? [[st.current, "day streak"], [st.best, "longest"], [windowCount(h), "last 5 wks"]]
-      : [[st.current, "day streak"], [st.best, "longest"], [c.year, "days in " + state.year], [c.all, "all time"]];
+      ? [[st.current, sk], [st.best, "longest"], [windowCount(h), "last 5 wks"]]
+      : [[st.current, sk], [st.best, "longest"], [c.year, "days in " + state.year], [c.all, "all time"]];
+    if (st.unit === "wk" && state.view !== "week") defs.splice(1, 0, [st.thisWeek + "/" + st.need, "this week"]);
     var stats = el("div", "stats");
     defs.forEach(function (s, idx) {
       var box = el("div", "stat");
@@ -1439,6 +1484,21 @@ button.chip:hover { color: var(--tint); }
       if (startInput.value) { h.start = startInput.value; scheduleSave(); render(); }
     };
     f2b.appendChild(startInput); box.appendChild(f2b);
+
+    var fT = el("div", "field");
+    fT.appendChild(el("label", null, "Target"));
+    var tseg = el("div", "seg target-seg");
+    [[7, "Every day"], [6, "6×"], [5, "5×"], [4, "4×"], [3, "3×"], [2, "2×"], [1, "1×"]].forEach(function (o) {
+      var b = el("button", null, o[1]);
+      b.type = "button";
+      b.title = o[0] === 7 ? "Daily: the streak counts days" : o[0] + " days a week: other days in a week that hits it show as rest days";
+      b.setAttribute("aria-pressed", perWeek(h) === o[0]);
+      b.onclick = function () { if (o[0] === 7) delete h.perWeek; else h.perWeek = o[0]; scheduleSave(); render(); };
+      tseg.appendChild(b);
+    });
+    fT.appendChild(tseg);
+    if (isWeekly(h)) fT.appendChild(el("div", "note", perWeek(h) + (perWeek(h) === 1 ? " day" : " days") + " a week (Sun–Sat). Once it's met, that week's other days show a rest dot; weeks that fall short keep plain gaps."));
+    box.appendChild(fT);
 
     var fz = el("label", "check");
     var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !focusOff(h);
@@ -1555,7 +1615,7 @@ button.chip:hover { color: var(--tint); }
         if (!data || !Array.isArray(data.habits)) throw 0;
         importFocus(data);
         state.habits = data.habits.map(function (h) {
-          return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined };
+          return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined, perWeek: +h.perWeek >= 1 && +h.perWeek <= 6 ? +h.perWeek : undefined };
         });
         scheduleSave("Imported data"); render();
       } catch (e) {
@@ -1692,8 +1752,8 @@ button.chip:hover { color: var(--tint); }
         var sq = el("span", "sq"); sq.style.background = h.color;
         var info = el("div", "info");
         info.appendChild(el("div", "name", h.name));
-        var st = streaks(h);
-        info.appendChild(el("div", "meta", st.current + " day streak"));
+        var st = streakFor(h);
+        info.appendChild(el("div", "meta", st.current + " " + st.unit + " streak"));
         var ar = el("button", "btn", "Archive");
         ar.setAttribute("aria-label", "Archive " + h.name);
         ar.onclick = function () { archiveHabit(h.id); };
