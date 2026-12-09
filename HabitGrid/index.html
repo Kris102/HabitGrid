@@ -208,6 +208,10 @@ button.chip:hover { color: var(--tint); }
 .masthead .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; min-height: 36px; }
 .masthead .seg { align-items: stretch; }
 .masthead .seg button { font-size: 15px; }
+.theme-tog button { display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 0; color: var(--ink-3); }
+.theme-tog button[aria-pressed="true"] { color: var(--ink); }
+.theme-tog svg { display: block; }
+
 
 .year-nav { display: inline-flex; align-items: center; gap: 2px; }
 .year-nav .num { min-width: 52px; text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -612,6 +616,10 @@ button.chip:hover { color: var(--tint); }
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<script>
+  // Apply a saved light/dark choice before first paint, so the page never flashes the other theme.
+  try { var t0 = localStorage.getItem("habitgrid.theme"); if (t0 === "light" || t0 === "dark") document.documentElement.setAttribute("data-theme", t0); } catch (e) {}
+</script>
 </head>
 <body>
 <div id="root">
@@ -667,6 +675,46 @@ button.chip:hover { color: var(--tint); }
     }
     return _bg;
   }
+  /* ---------- light / dark ---------- */
+  // No saved choice = follow the system. The toolbar toggle saves "light" or "dark".
+  var THEME_KEY = "habitgrid.theme";
+  function themePref() { try { var t = localStorage.getItem(THEME_KEY); return t === "light" || t === "dark" ? t : ""; } catch (e) { return ""; } }
+  function effectiveTheme() {
+    return themePref() || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+  function applyTheme() {
+    var t = themePref(), de = document.documentElement;
+    if (t) de.setAttribute("data-theme", t); else de.removeAttribute("data-theme");
+    var c = effectiveTheme() === "dark" ? "#000000" : "#F2F2F7";
+    Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+      if (t) m.setAttribute("content", c); else m.setAttribute("content", /dark/.test(m.media) ? "#000000" : "#F2F2F7");
+    });
+    _bg = null;
+  }
+  function setTheme(t) {
+    try { if (t) localStorage.setItem(THEME_KEY, t); else localStorage.removeItem(THEME_KEY); } catch (e) {}
+    applyTheme(); render();
+  }
+  var SUN_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>';
+  var MOON_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg>';
+  function themeToggle() {
+    var seg = el("div", "seg theme-tog");
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", "Appearance");
+    var cur = effectiveTheme();
+    [["light", SUN_ICON, "Light mode"], ["dark", MOON_ICON, "Dark mode"]].forEach(function (o) {
+      var b = el("button");
+      b.type = "button";
+      b.innerHTML = o[1];
+      b.title = o[2] + (themePref() ? "" : " (now following your system)");
+      b.setAttribute("aria-label", o[2]);
+      b.setAttribute("aria-pressed", cur === o[0]);
+      b.onclick = function () { setTheme(o[0]); };
+      seg.appendChild(b);
+    });
+    return seg;
+  }
+
   if (window.matchMedia) {
     var _mq = matchMedia("(prefers-color-scheme: dark)");
     var _chg = function () { _bg = null; try { if (state && state.ready) render(); } catch (e) {} };
@@ -970,6 +1018,7 @@ button.chip:hover { color: var(--tint); }
       var back = el("button", "btn primary", "\u2190 Habits");
       back.onclick = function () { state.focus = false; render(); };
       m.appendChild(back);
+      m.appendChild(themeToggle());
       return top;
     }
 
@@ -1032,6 +1081,7 @@ button.chip:hover { color: var(--tint); }
     pb.setAttribute("aria-label", "Add a habit card");
     pb.onclick = addHabit;
     m.appendChild(pb);
+    m.appendChild(themeToggle());
     return top;
   }
 
