@@ -265,7 +265,48 @@ button.chip:hover { color: var(--tint); }
   box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
   opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .18s, transform .25s var(--ease);
 }
-.toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+/* ---------- print screen ---------- */
+.print-view { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 899px) { .print-view { grid-template-columns: minmax(0, 1fr); } }
+.print-cfg { margin: 0; padding: 20px; }
+.print-cfg .field { margin-bottom: 16px; }
+.print-cfg .seg { flex-wrap: wrap; }
+.prow { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.tpl-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tpl { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; border-radius: var(--r-row); background: var(--fill); color: var(--ink); }
+.tpl b { font-size: 14px; font-weight: 600; }
+.tpl span { font-size: 12px; color: var(--ink-3); line-height: 1.3; }
+.tpl:hover { background: var(--fill-2); }
+.tpl.on { box-shadow: inset 0 0 0 2px var(--tint); background: var(--panel); }
+.chips-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips-l .chip { font-size: 12.5px; padding: 6px 10px; }
+input.pdate { max-width: 220px; }
+.print-note { margin-top: 12px; line-height: 1.5; }
+.print-preview { display: grid; gap: 16px; position: sticky; top: 12px; }
+.paper { background: #fff; border-radius: 4px; box-shadow: 0 2px 14px rgba(0, 0, 0, .18), 0 0 0 .5px rgba(0, 0, 0, .1); overflow: hidden; }
+.paper svg { display: block; width: 100%; height: 100%; }
+#printHost { display: none; }
+.scan-drawer { width: min(520px, 100%); }
+.scan-photo { display: block; width: 100%; height: auto; border-radius: 10px; margin-bottom: 12px; }
+.scan-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 0; border-top: .5px solid var(--hairline); }
+.scan-name { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+.scan-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scan-name .sq { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.scan-cells { display: flex; flex-wrap: wrap; gap: 3px; }
+.scan-cell { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 3px; background: var(--empty); }
+.scan-cell.unsure { box-shadow: 0 0 0 1.5px #FF9F0A; }
+.scan-cell.had:not(.on) { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+@media print {
+  html.printing, html.printing body { background: #fff !important; }
+  html.printing #root, html.printing .toast { display: none !important; }
+  html.printing #printHost { display: block; }
+  #printHost .pp { break-after: page; page-break-after: always; overflow: hidden; }
+  #printHost .pp:last-child { break-after: auto; page-break-after: auto; }
+  #printHost svg { display: block; width: 100%; height: 100%; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.toast.show { opacity: 1;
+ pointer-events: auto; transform: translate(-50%, 0); }
 .toast span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast button { flex: none; background: none; border: 0; color: var(--tint); font: 600 14px var(--font); padding: 6px 8px; border-radius: 8px; min-height: 32px; }
 
@@ -442,8 +483,9 @@ button.chip:hover { color: var(--tint); }
 /* ---------- 10. archive sheet (right panel; bottom sheet on phones) and shared lists ---------- */
 .drawer-overlay {
   position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end;
-  background: rgba(0, 0, 0, .32); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); animation: fade .25s linear;
+  background: rgba(0, 0, 0, .32); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
 }
+.drawer-overlay.fresh { animation: fade .25s linear; } /* only when the panel opens, not on every re-render */
 .drawer {
   width: min(420px, 100%); height: 100%; display: flex; flex-direction: column;
   background: var(--panel); border-radius: 20px 0 0 20px; box-shadow: -8px 0 40px rgba(0, 0, 0, .2);
@@ -661,7 +703,7 @@ button.chip:hover { color: var(--tint); }
 
   var VIEWS = ["compact", "year", "month", "week"];
   var WEEK_OPTIONS = [8, 12, 20];
-  var state = { section: "habit", habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, focusAct: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
+  var state = { section: "habit", sheets: [], printOpen: false, habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, focusAct: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
   var memoryOnly = false;
   var saveTimer = null;
 
@@ -774,7 +816,7 @@ button.chip:hover { color: var(--tint); }
 
   /* ---------- storage ---------- */
   function serialize() {
-    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section });
+    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets });
   }
   /* ---------- undo ---------- */
   // Every data change goes through scheduleSave, so that is where the previous state is remembered.
@@ -1074,6 +1116,8 @@ button.chip:hover { color: var(--tint); }
 
     if (state.focus) {
       wrap.appendChild(focusView());
+    } else if (state.printOpen) {
+      wrap.appendChild(printView());
     } else if (state.reordering) {
       wrap.appendChild(reorderPanel());
     } else {
@@ -1166,6 +1210,13 @@ button.chip:hover { color: var(--tint); }
       m.appendChild(themeToggle());
       return top;
     }
+    if (state.printOpen) {
+      var pback = el("button", "btn primary", "← " + (state.section === "supp" ? "Supplements" : "Habits"));
+      pback.onclick = function () { state.printOpen = false; printUI.scan = null; render(); };
+      m.appendChild(pback);
+      m.appendChild(themeToggle());
+      return top;
+    }
 
     var nav = el("div", "year-nav");
     var prev = el("button", null, "‹"); prev.title = "Previous year";
@@ -1218,6 +1269,13 @@ button.chip:hover { color: var(--tint); }
       rb.onclick = function () { state.reordering = !state.reordering; state.editing = null; render(); };
       m.appendChild(rb);
     }
+
+    var prb = el("button", "btn ico");
+    prb.type = "button"; prb.innerHTML = PRINT_ICON;
+    prb.title = "Print a tracker sheet, or scan a filled one";
+    prb.setAttribute("aria-label", "Print or scan a paper tracker");
+    prb.onclick = function () { state.printOpen = true; state.editing = null; state.reordering = false; render(); window.scrollTo(0, 0); };
+    m.appendChild(prb);
 
     var pb = el("button", "btn primary plusbtn");
     pb.type = "button";
@@ -1666,7 +1724,7 @@ button.chip:hover { color: var(--tint); }
 
     exp.onclick = function () {
       ta.style.display = "block";
-      ta.value = JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg }, null, 2);
+      ta.value = JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, sheets: state.sheets }, null, 2);
       ta.select();
       flash.textContent = "Copy this somewhere safe. Paste it back any time to restore.";
     };
@@ -1680,6 +1738,7 @@ button.chip:hover { color: var(--tint); }
         var data = JSON.parse(ta.value);
         if (!data || !Array.isArray(data.habits)) throw 0;
         importFocus(data);
+        if (Array.isArray(data.sheets)) state.sheets = data.sheets.filter(function (x) { return x && x.code && x.tpl; }).slice(0, 30);
         state.habits = data.habits.map(function (h) {
           return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined, perWeek: +h.perWeek >= 1 && +h.perWeek <= 6 ? +h.perWeek : undefined,
             kind: h.kind === "supp" ? "supp" : undefined, doses: +h.doses >= 1 && +h.doses <= 4 ? +h.doses : undefined,
@@ -1740,7 +1799,7 @@ button.chip:hover { color: var(--tint); }
   }
 
   function archiveDrawer() {
-    var overlay = el("div", "drawer-overlay");
+    var overlay = el("div", "drawer-overlay" + (state.drawerEnter ? " fresh" : ""));
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeArchive(); });
     var d = el("aside", "drawer" + (state.drawerEnter ? " enter" : ""));
     d.setAttribute("role", "dialog");
@@ -2199,7 +2258,7 @@ button.chip:hover { color: var(--tint); }
     b.setAttribute("aria-pressed", on);
     b.onclick = function () {
       state.section = on ? "habit" : "supp";
-      state.focus = false; state.editing = null; state.reordering = false;
+      state.focus = false; state.editing = null; state.reordering = false; state.printOpen = false; printUI.scan = null;
       scheduleSave(); render();
     };
     return b;
@@ -2213,7 +2272,7 @@ button.chip:hover { color: var(--tint); }
     b.setAttribute("aria-pressed", state.focus);
     b.onclick = function () {
       state.focus = !state.focus;
-      state.editing = null;
+      state.editing = null; state.printOpen = false; printUI.scan = null;
       if (state.focus) {
         manual.date = today();
         if (!tm.running && elapsedMs() === 0) { tm.mode = "manual"; tm.phase = "focus"; saveTimerState(); }
@@ -3261,6 +3320,784 @@ button.chip:hover { color: var(--tint); }
     return { habits: habits, targets: targets, sessions: sessions };
   }
 
+  /* ---------- paper sheets: print a tracker (filled with your data, or blank to fill by hand) ----------
+     Every page is one SVG drawn in millimetres, so it prints at true size. Each page carries four corner
+     markers and a code, and remembers where each tick box is, so a photo of a filled sheet can be read back. */
+  var SHEET_TPLS = [
+    { id: "month",  name: "Monthly grid",      desc: "Habits down the side, days 1–31 across, totals at the end.", orient: "land", kind: "month" },
+    { id: "report", name: "Monthly + report",  desc: "The monthly grid plus a results column and a month-end report.", orient: "land", kind: "month" },
+    { id: "daily",  name: "Daily columns",     desc: "Days down the side, one column per habit.", orient: "port", kind: "month" },
+    { id: "c75",    name: "75-day challenge",  desc: "Three blocks of 25 days; your habit notes become the rules.", orient: "port", kind: "challenge", days: 75 },
+    { id: "d100",   name: "100 days",          desc: "One page per habit, 100 numbered boxes.", orient: "port", kind: "challenge", days: 100, perItem: true },
+    { id: "d365",   name: "365 days",          desc: "One page per habit, a whole year of boxes.", orient: "port", kind: "challenge", days: 365, perItem: true }
+  ];
+  var PAPERS = { a4: [297, 210], letter: [279.4, 215.9] };
+  var MOTTOS = ["", "Don't skip 2 days in a row.", "継続は力なり — consistency is power.", "A weak attempt is better than no attempt.", "One day at a time.", "小さな一歩、大きな変化 — small steps, big change."];
+  var SHEET_STYLES = {
+    clean: { name: "Clean", font: "'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', sans-serif", title: "'Helvetica Neue', Helvetica, Arial, sans-serif", tw: 300, line: .22, frame: .45, shade: "#f1f1f4", head: "#f1f1f4", upper: false, spaced: false },
+    bold:  { name: "Bold",  font: "'Helvetica Neue', Helvetica, Arial, 'Hiragino Sans', sans-serif", title: "'Arial Black', 'Helvetica Neue', Helvetica, Arial, sans-serif", tw: 900, line: .3, frame: .9, shade: "#f2f2f2", head: "#ffffff", upper: true, spaced: false },
+    cute:  { name: "Cute",  font: "'Chalkboard SE', 'Comic Sans MS', 'Hiragino Maru Gothic ProN', 'Marker Felt', sans-serif", title: "'Chalkboard SE', 'Comic Sans MS', 'Hiragino Maru Gothic ProN', sans-serif", tw: 400, line: .25, frame: .45, shade: "#fff0f6", head: "#ffd6e7", upper: true, spaced: true, doodles: true }
+  };
+  var printUI = { tpl: "month", items: null, month: "", start: "", blank: false, style: "clean", ink: "color", mark: "fill", paper: "a4", extra: 3, motto: 1, scanSheet: null, scan: null };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function f1(n) { return Math.round(n * 100) / 100; }
+  function monthKeys(ym) {
+    var p = ym.split("-"), y = +p[0], m = +p[1] - 1, out = [];
+    for (var d = new Date(y, m, 1); d.getMonth() === m; d = addDays(d, 1)) out.push(iso(d));
+    return out;
+  }
+  function rangeKeys(start, n) { var out = [], d = parseISO(start); for (var i = 0; i < n; i++) out.push(iso(addDays(d, i))); return out; }
+  function sheetCode() { var a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = ""; for (var i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return "HG-" + s; }
+
+  // consistency over a set of days: done / days that could have been done (from the habit's start, up to today)
+  function periodStats(h, keys) {
+    var t = today(), tracked = 0, done = 0, run = 0, best = 0;
+    keys.forEach(function (k) {
+      if (k < h.start || k > t) { run = 0; return; }
+      tracked++;
+      if (isDone(h, k)) { done++; run++; if (run > best) best = run; } else run = 0;
+    });
+    var need = isWeekly(h) ? tracked / 7 * perWeek(h) : tracked;
+    return { tracked: tracked, done: done, best: best, pct: need ? Math.min(100, Math.round(done / need * 100)) : 0 };
+  }
+
+  /* one SVG page */
+  function Page(w, h, st, code, n, of) {
+    this.w = w; this.h = h; this.st = st; this.out = []; this.cells = []; this.code = code;
+    var m = 6;
+    this.fid = [[m + 5, m + 5], [w - m - 5, m + 5], [w - m - 5, h - m - 5], [m + 5, h - m - 5]];
+    var self = this;
+    this.fid.forEach(function (c) { // ring + centre dot: easy to find in a photo, unlike a ticked box
+      self.out.push('<rect x="' + f1(c[0] - 5) + '" y="' + f1(c[1] - 5) + '" width="10" height="10" fill="#000"/>' +
+        '<rect x="' + f1(c[0] - 3) + '" y="' + f1(c[1] - 3) + '" width="6" height="6" fill="#fff"/>' +
+        '<rect x="' + f1(c[0] - 1.25) + '" y="' + f1(c[1] - 1.25) + '" width="2.5" height="2.5" fill="#000"/>');
+    });
+    this.text(w / 2, h - 8.2, code + "  ·  page " + n + " of " + of + "  ·  photograph the whole sheet, then HabitGrid › Print › Scan", { size: 2.4, anchor: "middle", fill: "#888" });
+  }
+  Page.prototype.rect = function (x, y, w, h, a) {
+    a = a || {};
+    this.out.push('<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '"' + (a.rx ? ' rx="' + a.rx + '"' : "") +
+      ' fill="' + (a.fill || "none") + '"' + (a.op != null ? ' fill-opacity="' + f1(a.op) + '"' : "") +
+      (a.stroke ? ' stroke="' + a.stroke + '" stroke-width="' + (a.sw || this.st.line) + '"' : "") + '/>');
+  };
+  Page.prototype.line = function (x1, y1, x2, y2, sw, color, dash) {
+    this.out.push('<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" stroke="' + (color || "#111") + '" stroke-width="' + (sw || this.st.line) + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : "") + '/>');
+  };
+  Page.prototype.text = function (x, y, t, a) {
+    a = a || {};
+    var tr = a.rotate ? ' transform="rotate(' + a.rotate + ' ' + f1(x) + ' ' + f1(y) + ')"' : "";
+    this.out.push('<text x="' + f1(x) + '" y="' + f1(y) + '" font-size="' + (a.size || 3) + '" font-family="' + esc(a.font || this.st.font) + '"' +
+      (a.weight ? ' font-weight="' + a.weight + '"' : "") + (a.anchor ? ' text-anchor="' + a.anchor + '"' : "") +
+      (a.ls ? ' letter-spacing="' + a.ls + '"' : "") + ' fill="' + (a.fill || "#111") + '"' + tr + '>' + esc(t) + '</text>');
+  };
+  Page.prototype.svg = function (cls) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="' + (cls || "") + '" viewBox="0 0 ' + this.w + ' ' + this.h + '" width="' + this.w + 'mm" height="' + this.h + 'mm">' +
+      '<rect width="' + this.w + '" height="' + this.h + '" fill="#fff"/>' + this.out.join("") + '</svg>';
+  };
+  // a tick box: remembers where to look when a photo of the sheet is scanned (inner area, away from printed lines/numbers)
+  Page.prototype.box = function (hid, key, x, y, w, h, sample) {
+    var s = sample || [x + w * .2, y + h * .2, w * .6, h * .6];
+    this.cells.push({ hid: hid, date: key, s: s.map(f1) });
+  };
+
+  /* marks for a filled sheet */
+  function inkColor(o, h) { return o.ink === "black" ? "#222" : h.color; }
+  function drawMark(pg, o, h, lvl, x, y, w, hh) {
+    var c = inkColor(o, h), max = maxLevel(h), strength = isSupp(h) ? lvl / max : .45 + .55 * Math.min(lvl, 4) / 4;
+    var cx = x + w / 2, cy = y + hh / 2, r = Math.min(w, hh);
+    if (o.mark === "dot") pg.out.push('<circle cx="' + f1(cx) + '" cy="' + f1(cy) + '" r="' + f1(r * .32) + '" fill="' + c + '" fill-opacity="' + f1(strength) + '"/>');
+    else if (o.mark === "cross") {
+      var i = r * .22;
+      pg.line(x + i, y + i, x + w - i, y + hh - i, .5, c); pg.line(x + w - i, y + i, x + i, y + hh - i, .5, c);
+    } else pg.rect(x + .35, y + .35, w - .7, hh - .7, { fill: c, op: strength });
+  }
+  function drawRest(pg, o, h, x, y, w, hh) {
+    pg.out.push('<circle cx="' + f1(x + w / 2) + '" cy="' + f1(y + hh / 2) + '" r="' + f1(Math.min(w, hh) * .1) + '" fill="' + inkColor(o, h) + '" fill-opacity=".7"/>');
+  }
+  function drawPre(pg, x, y, w, hh) { pg.line(x + .8, y + hh - .8, x + w - .8, y + .8, .2, "#bbb"); }
+  function dayState(h, k, wc) {
+    if (k < h.start) return "pre";
+    if (k > today()) return "future";
+    var lvl = h.log[k] || 0;
+    if (lvl) return lvl;
+    if (isWeekly(h) && (wc[weekOf(k)] || 0) >= perWeek(h)) return "rest";
+    return 0;
+  }
+  function fillBox(pg, o, h, k, wc, x, y, w, hh) {
+    if (o.blank || !h) return;
+    var s = dayState(h, k, wc);
+    if (s === "pre") drawPre(pg, x, y, w, hh);
+    else if (s === "rest") drawRest(pg, o, h, x, y, w, hh);
+    else if (typeof s === "number" && s > 0) drawMark(pg, o, h, s, x, y, w, hh);
+  }
+
+  /* shared page furniture */
+  function titleBlock(pg, o, text, x, y, size, anchor) {
+    var st = pg.st, t = st.upper ? text.toUpperCase() : text;
+    pg.text(x, y, t, { size: size, font: st.title, weight: st.tw, anchor: anchor, ls: st.spaced ? size * .32 : (st.upper ? -.2 : 0) });
+  }
+  function monthBox(pg, o, ym, x, y) {
+    var m = +ym.split("-")[1] - 1, yr = ym.split("-")[0], cw = 11, ch = 6.2, st = pg.st;
+    pg.text(x + cw * 3, y - 1.8, (st.upper ? "MONTH" : "Month") + "  " + yr, { size: 2.6, anchor: "middle", weight: 700 });
+    for (var i = 0; i < 12; i++) {
+      var cx = x + (i % 6) * cw, cy = y + Math.floor(i / 6) * ch;
+      pg.rect(cx, cy, cw, ch, { stroke: "#111", sw: st.line, fill: st.doodles && i === m ? st.head : "none" });
+      var lab = MONTHS[i]; pg.text(cx + cw / 2, cy + ch / 2 + 1, st.upper ? lab.toUpperCase() : lab.toLowerCase(), { size: 2.5, anchor: "middle" });
+      if (i === m) pg.out.push('<ellipse cx="' + f1(cx + cw / 2) + '" cy="' + f1(cy + ch / 2) + '" rx="' + f1(cw / 2 - .6) + '" ry="' + f1(ch / 2 - .5) + '" fill="none" stroke="#111" stroke-width=".45"/>');
+    }
+  }
+  function doodles(pg) {
+    if (!pg.st.doodles) return;
+    var star = function (x, y, r, c) {
+      var pts = []; for (var i = 0; i < 10; i++) { var a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r * .45 : r; pts.push(f1(x + Math.cos(a) * rr) + "," + f1(y + Math.sin(a) * rr)); }
+      pg.out.push('<polygon points="' + pts.join(" ") + '" fill="' + c + '"/>');
+    };
+    var heart = function (x, y, s, c) { pg.out.push('<path transform="translate(' + f1(x) + ' ' + f1(y) + ') scale(' + s + ')" d="M0 3C-3-1-6 1-3 4L0 7 3 4C6 1 3-1 0 3Z" fill="' + c + '"/>'); };
+    var flower = function (x, y, r, c) { for (var i = 0; i < 5; i++) { var a = i * Math.PI * 2 / 5; pg.out.push('<circle cx="' + f1(x + Math.cos(a) * r) + '" cy="' + f1(y + Math.sin(a) * r) + '" r="' + f1(r * .8) + '" fill="' + c + '"/>'); } pg.out.push('<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r * .6) + '" fill="#fff"/>'); };
+    star(pg.w * .42, 14, 2.4, "#333"); star(pg.w * .63, 21, 1.6, "#999"); heart(pg.w * .5, 23, .55, "#333");
+    flower(pg.w * .56, 13, 1.4, "#f4a6c6"); flower(26, pg.h - 12.5, 1.4, "#f4a6c6"); star(pg.w * .22, pg.h - 12.5, 1.6, "#333");
+    heart(pg.w * .8, pg.h - 14, .45, "#f08fb5"); star(12, pg.h * .55, 1.3, "#bbb");
+  }
+  function mottoLine(pg, o, x, y, anchor) {
+    var t = MOTTOS[o.motto] || "";
+    if (t) pg.text(x, y, "“" + t + "”", { size: 3.4, anchor: anchor || "start", weight: pg.st.upper && !pg.st.spaced ? 700 : 400 });
+  }
+
+  /* --- monthly grid (also used by "monthly + report") --- */
+  function tplMonth(o, items, pg, report) {
+    var st = pg.st, keys = monthKeys(o.month), M = 18, W = pg.w, H = pg.h;
+    titleBlock(pg, o, "Habit Tracker", M, 32, st.upper && !st.spaced ? 13 : 10);
+    var mlab = parseISO(keys[0]); pg.text(M, 40, MONTHS[mlab.getMonth()] + " " + mlab.getFullYear() + (o.blank ? "" : "  ·  printed " + shortDate(today())), { size: 3.2, fill: "#555" });
+    monthBox(pg, o, o.month, W - M - 66, 22);
+    doodles(pg);
+    var rows = items.length + (o.extra || 0), labW = 52, sumW = report ? 24 : 18, top = 47;
+    var footH = report ? 50 : 22;
+    var colW = (W - 2 * M - labW - sumW) / keys.length;
+    var rowH = Math.max(4.6, Math.min(report ? 11 : 13, (H - top - 11 - footH - 18) / Math.max(rows, 1)));
+    var gx = M + labW, gy = top + 11;
+    // header: weekday letters and day numbers
+    pg.rect(M, top, labW, 11, { fill: st.head, stroke: "#111", sw: st.frame });
+    pg.text(M + 3, top + 7.2, st.upper ? (report ? "HABIT" : "ACTIVITY") : (report ? "Habit" : "Activity"), { size: 3, weight: 700 });
+    keys.forEach(function (k, i) {
+      var x = gx + i * colW, d = parseISO(k), we = d.getDay() === 0 || d.getDay() === 6;
+      pg.rect(x, top, colW, 11, { fill: st.doodles ? st.head : (we ? st.shade : "none"), stroke: "#111", sw: st.line });
+      pg.text(x + colW / 2, top + 4.3, "SMTWTFS"[d.getDay()], { size: 2.3, anchor: "middle", fill: "#666" });
+      pg.text(x + colW / 2, top + 9, String(d.getDate()), { size: 2.6, anchor: "middle", weight: 700 });
+    });
+    var sx = gx + keys.length * colW;
+    pg.rect(sx, top, sumW, 11, { fill: st.head, stroke: "#111", sw: st.frame });
+    pg.text(sx + sumW / 2, top + 7.2, report ? (st.upper ? "RESULT" : "Result") : "✓  %", { size: 2.8, anchor: "middle", weight: 700 });
+    var all = [];
+    for (var r = 0; r < rows; r++) {
+      var h = items[r] || null, y = gy + r * rowH, wc = h ? weekCounts(h) : null;
+      pg.rect(M, y, labW, rowH, { stroke: "#111", sw: st.line });
+      if (h) {
+        if (o.ink !== "black") pg.rect(M + 2, y + rowH / 2 - 1.2, 2.4, 2.4, { fill: h.color, rx: .5 });
+        pg.text(M + 6, y + rowH / 2 + 1.1, h.name.length > 28 ? h.name.slice(0, 27) + "…" : h.name, { size: Math.min(3.3, rowH * .55) });
+      }
+      keys.forEach(function (k, i) {
+        var x = gx + i * colW, d = parseISO(k), we = d.getDay() === 0 || d.getDay() === 6;
+        pg.rect(x, y, colW, rowH, { fill: we && !st.doodles ? st.shade : "none", stroke: "#111", sw: st.line });
+        if (h) { pg.box(h.id, k, x, y, colW, rowH); fillBox(pg, o, h, k, wc, x, y, colW, rowH); }
+      });
+      pg.rect(sx, y, sumW, rowH, { stroke: "#111", sw: st.line });
+      if (h && !o.blank) {
+        var ps = periodStats(h, keys); all.push({ h: h, ps: ps });
+        pg.text(sx + sumW / 2, y + rowH / 2 + 1.1, ps.done + " · " + ps.pct + "%", { size: Math.min(3, rowH * .5), anchor: "middle" });
+      }
+    }
+    pg.rect(M, top, W - 2 * M, 11 + rows * rowH, { stroke: "#111", sw: st.frame });
+    // footer
+    var fy = gy + rows * rowH + 7;
+    var overall = all.length ? Math.round(all.reduce(function (a, x) { return a + x.ps.pct; }, 0) / all.length) : null;
+    if (!report) {
+      if (o.blank) pg.text(M, fy + 3, "Consistency ______ %", { size: 3.6, weight: 700 });
+      else if (all.length) {
+        var bestH = all.slice().sort(function (a, b) { return b.ps.pct - a.ps.pct; })[0];
+        var runH = all.slice().sort(function (a, b) { return b.ps.best - a.ps.best; })[0];
+        pg.text(M, fy + 3, "Consistency " + overall + "%", { size: 4.4, weight: 700 });
+        pg.text(M, fy + 9, "Most consistent: " + bestH.h.name + " (" + bestH.ps.pct + "%)  ·  Longest run: " + runH.ps.best + " days, " + runH.h.name, { size: 2.9, fill: "#444" });
+      }
+      mottoLine(pg, o, W - M, fy + 3, "end");
+      return;
+    }
+    // month-end report (left) and notes box (right)
+    var bw = (W - 2 * M) * .55, bh = H - fy - 16;
+    pg.rect(M, fy, bw, bh, { stroke: "#111", sw: st.frame, rx: 1.5 });
+    pg.text(M + 4, fy + 6, st.upper ? "MONTHLY REPORT" : "Monthly report", { size: 3.4, weight: 700 });
+    var worst = all.slice().sort(function (a, b) { return a.ps.pct - b.ps.pct; })[0], best = all.slice().sort(function (a, b) { return b.ps.pct - a.ps.pct; })[0];
+    var lines = [["Biggest win", o.blank || !best ? "" : best.h.name + " — " + best.ps.pct + "%"],
+                 ["Consistency", o.blank || overall == null ? "        %" : overall + "%"],
+                 ["Habit that needs simplifying", o.blank || !worst || all.length < 2 ? "" : worst.h.name + " — " + worst.ps.pct + "%"],
+                 ["How do I feel compared to last month?", ""]];
+    var ly = fy + 13, lh = (bh - 16) / lines.length;
+    lines.forEach(function (l, i) {
+      var yy = ly + i * lh;
+      pg.text(M + 4, yy + 2, l[0] + ":", { size: 2.9 });
+      pg.line(M + 4, yy + lh - 2.5, M + bw - 4, yy + lh - 2.5, .2, "#888");
+      if (l[1]) pg.text(M + 6, yy + lh - 3.4, l[1], { size: 3.1, weight: 700 });
+    });
+    pg.rect(M + bw + 6, fy, W - 2 * M - bw - 6, bh * .62, { stroke: "#111", sw: st.frame, rx: 1.5 });
+    pg.text(M + bw + 10, fy + 6, st.upper ? "NOTES" : "Notes", { size: 3, weight: 700, fill: "#555" });
+    mottoLine(pg, o, M + bw + 6, fy + bh * .62 + 9);
+  }
+
+  /* --- daily columns: days down, habits across --- */
+  function tplDaily(o, items, pg) {
+    var st = pg.st, keys = monthKeys(o.month), M = 18, W = pg.w, H = pg.h;
+    titleBlock(pg, o, "Daily", M, 31, st.upper && !st.spaced ? 12 : 10);
+    var mlab = parseISO(keys[0]); pg.text(M, 39, MONTHS[mlab.getMonth()] + " " + mlab.getFullYear(), { size: 3.4, fill: "#555" });
+    monthBox(pg, o, o.month, W - M - 66, 22);
+    doodles(pg);
+    var cols = Math.min(14, items.length + (o.extra || 0)), dayW = 13, headH = 34, top = 47;
+    var colW = Math.min(16, (W - 2 * M - dayW) / Math.max(cols, 1));
+    var footH = 18, rowH = (H - top - headH - footH - 22) / keys.length;
+    var gx = M + dayW, gy = top + headH;
+    pg.rect(M, top, dayW, headH, { fill: st.head, stroke: "#111", sw: st.frame });
+    var all = [];
+    for (var c = 0; c < cols; c++) {
+      var h = items[c] || null, x = gx + c * colW, wc = h ? weekCounts(h) : null;
+      pg.rect(x, top, colW, headH, { fill: st.head, stroke: "#111", sw: st.line });
+      if (h) {
+        pg.text(x + colW / 2 + 1.1, top + headH - 2.5, h.name.length > 22 ? h.name.slice(0, 21) + "…" : h.name, { size: Math.min(3.2, colW * .45), rotate: -90 });
+        if (o.ink !== "black") pg.rect(x + colW / 2 - 1.2, top + 1.6, 2.4, 2.4, { fill: h.color, rx: .5 });
+      }
+      keys.forEach(function (k, i) {
+        var y = gy + i * rowH;
+        pg.rect(x, y, colW, rowH, { stroke: "#111", sw: st.line });
+        if (h) { pg.box(h.id, k, x, y, colW, rowH); fillBox(pg, o, h, k, wc, x, y, colW, rowH); }
+      });
+      var ty = gy + keys.length * rowH;
+      pg.rect(x, ty, colW, 7, { fill: st.shade, stroke: "#111", sw: st.line });
+      if (h && !o.blank) { var ps = periodStats(h, keys); all.push(ps); pg.text(x + colW / 2, ty + 4.8, ps.pct + "%", { size: 2.6, anchor: "middle", weight: 700 }); }
+    }
+    keys.forEach(function (k, i) {
+      var y = gy + i * rowH, d = parseISO(k);
+      pg.rect(M, y, dayW, rowH, { stroke: "#111", sw: st.line, fill: d.getDay() === 0 || d.getDay() === 6 ? st.shade : "none" });
+      pg.text(M + 2, y + rowH / 2 + 1, String(d.getDate()), { size: Math.min(3, rowH * .6), weight: 700 });
+      pg.text(M + dayW - 2, y + rowH / 2 + 1, "SMTWTFS"[d.getDay()], { size: Math.min(2.4, rowH * .5), anchor: "end", fill: "#777" });
+    });
+    var ty2 = gy + keys.length * rowH;
+    pg.rect(M, ty2, dayW, 7, { fill: st.shade, stroke: "#111", sw: st.line });
+    pg.text(M + dayW / 2, ty2 + 4.8, "%", { size: 2.8, anchor: "middle", weight: 700 });
+    pg.rect(M, top, dayW + cols * colW, headH + keys.length * rowH + 7, { stroke: "#111", sw: st.frame });
+    var fy = ty2 + 15;
+    if (o.blank) pg.text(M, fy, "Consistency ______ %", { size: 3.6, weight: 700 });
+    else if (all.length) pg.text(M, fy, "Consistency " + Math.round(all.reduce(function (a, p) { return a + p.pct; }, 0) / all.length) + "%", { size: 4.2, weight: 700 });
+    mottoLine(pg, o, W - M, fy, "end");
+  }
+
+  /* --- 75-day challenge: 3 blocks of 25 days × habits --- */
+  function tplC75(o, items, pg) {
+    var st = pg.st, M = 18, W = pg.w, H = pg.h, keys = rangeKeys(o.start, 75);
+    var big = st.upper && !st.spaced ? 15 : 12;
+    titleBlock(pg, o, "75 day", M, 34, big);
+    pg.text(M, 42, st.upper ? "CHALLENGE TRACKER" : "challenge tracker", { size: 4, ls: .8 });
+    pg.text(W - M - 30, 26, st.upper ? "START" : "start", { size: 3.6, weight: 700, anchor: "end" });
+    pg.text(W - M - 30, 31, st.upper ? "DATE" : "date", { size: 3.6, weight: 700, anchor: "end" });
+    pg.rect(W - M - 27, 20, 27, 14, { stroke: "#111", sw: st.frame });
+    if (!o.blank || o.start) pg.text(W - M - 13.5, 28.6, shortDate(o.start), { size: 3, anchor: "middle" });
+    doodles(pg);
+    var rows = Math.min(8, items.length + (o.extra || 0)), labW = 30, colW = (W - 2 * M - labW) / 25;
+    var rowH = Math.min(6.5, 120 / 3 / Math.max(rows, 1) - .2), blockH = 6 + rows * rowH, gap = 8, top = 52;
+    for (var b = 0; b < 3; b++) {
+      var by = top + b * (blockH + gap);
+      for (var i = 0; i < 25; i++) {
+        var n = b * 25 + i + 1, x = M + labW + i * colW;
+        pg.text(x + colW / 2, by + 4, String(n), { size: i === 24 ? 4.4 : 2.3, anchor: "middle", weight: i === 24 ? 700 : 400 });
+      }
+      for (var r = 0; r < rows; r++) {
+        var h = items[r] || null, y = by + 6 + r * rowH, wc = h ? weekCounts(h) : null;
+        if (h) pg.text(M + labW - 2, y + rowH / 2 + 1.1, (st.upper ? h.name.toUpperCase() : h.name).slice(0, 14), { size: Math.min(3, rowH * .55), anchor: "end", weight: 500 });
+        for (var j = 0; j < 25; j++) {
+          var k = keys[b * 25 + j], x2 = M + labW + j * colW;
+          pg.rect(x2, y, colW, rowH, { stroke: "#111", sw: st.line });
+          if (h) { pg.box(h.id, k, x2, y, colW, rowH); fillBox(pg, o, h, k, wc, x2, y, colW, rowH); }
+        }
+      }
+      pg.rect(M + labW, by + 6, 25 * colW, rows * rowH, { stroke: "#111", sw: st.frame });
+    }
+    var ry = top + 3 * (blockH + gap) + 4;
+    titleBlock(pg, o, "rules", M, ry + 6, 8);
+    var rules = items.slice(0, rows).filter(function (h) { return h.note; }).map(function (h) { return h.name + ": " + h.note; });
+    var n2 = Math.max(rules.length, 5);
+    for (var q = 0; q < n2 && ry + 14 + q * 7 < H - 22; q++) {
+      var yy = ry + 14 + q * 7;
+      pg.text(M + 1, yy, "•", { size: 3.4 });
+      if (rules[q]) pg.text(M + 6, yy, st.upper ? rules[q].toUpperCase() : rules[q], { size: 3, ls: st.upper ? .2 : 0 });
+      else pg.line(M + 6, yy + .8, W - M, yy + .8, .2, "#999");
+    }
+    mottoLine(pg, o, W - M, H - 20, "end");
+  }
+
+  /* --- 100 days: one habit, 10 × 10 rounded boxes --- */
+  function tplD100(o, h, pg) {
+    var st = pg.st, M = 20, W = pg.w, H = pg.h, keys = rangeKeys(o.start, 100), wc = h ? weekCounts(h) : null;
+    titleBlock(pg, o, "100 Day Tracker", W / 2, 36, st.upper && !st.spaced ? 11 : 10, "middle");
+    doodles(pg);
+    var fields = [["GOAL", h ? h.name + (h.note ? " — " + h.note : "") : ""], ["START DATE", o.start ? shortDate(o.start) : ""], ["END DATE", o.start ? shortDate(keys[99]) : ""]];
+    pg.text(M + 4, 50, st.upper ? "GOAL:" : "Goal:", { size: 3, ls: .3 }); pg.line(M + 18, 51, W - M - 4, 51, .25);
+    if (fields[0][1]) pg.text(M + 20, 49.8, fields[0][1].slice(0, 70), { size: 3.2 });
+    pg.text(M + 4, 60, st.upper ? "START DATE:" : "Start date:", { size: 3, ls: .3 }); pg.line(M + 30, 61, W / 2 - 4, 61, .25);
+    pg.text(W / 2 + 4, 60, st.upper ? "END DATE:" : "End date:", { size: 3, ls: .3 }); pg.line(W / 2 + 26, 61, W - M - 4, 61, .25);
+    if (fields[1][1]) { pg.text(M + 32, 59.8, fields[1][1], { size: 3.2 }); pg.text(W / 2 + 28, 59.8, fields[2][1], { size: 3.2 }); }
+    var gw = W - 2 * M - 8, cs = gw / 10, bs = cs * .78, top = 70, rh = (H - top - 30) / 10;
+    for (var i = 0; i < 100; i++) {
+      var cx = M + 4 + (i % 10) * cs + (cs - bs) / 2, cy = top + Math.floor(i / 10) * rh, k = keys[i];
+      pg.rect(cx, cy, bs, bs, { stroke: "#111", sw: st.line + .1, rx: 2 });
+      pg.text(cx + bs / 2, cy + bs + 3.4, (st.upper ? "DAY " : "day ") + (i + 1), { size: 2.4, anchor: "middle", fill: "#333" });
+      if (h) { pg.box(h.id, k, cx, cy, bs, bs); fillBox(pg, o, h, k, wc, cx + 1, cy + 1, bs - 2, bs - 2); }
+    }
+    mottoLine(pg, o, W / 2, H - 19, "middle");
+  }
+
+  /* --- 365 days: one habit, numbered year grid + rewards table --- */
+  function tplD365(o, h, pg) {
+    var st = pg.st, M = 18, W = pg.w, H = pg.h, keys = rangeKeys(o.start, 365), wc = h ? weekCounts(h) : null;
+    titleBlock(pg, o, "365 Day", M, 30, st.upper && !st.spaced ? 11 : 9);
+    titleBlock(pg, o, "Consistency Challenge", M, 40, st.upper && !st.spaced ? 11 : 9);
+    doodles(pg);
+    pg.text(M, 51, (st.upper ? "HABIT: " : "Habit: ") + (h ? h.name : ""), { size: 3.4 }); pg.line(M + 14, 52, W / 2 + 10, 52, .25, "#999");
+    pg.text(W / 2 + 16, 51, (st.upper ? "START: " : "Start: ") + (o.start ? shortDate(o.start) : ""), { size: 3.4 }); pg.line(W / 2 + 29, 52, W - M, 52, .25, "#999");
+    var cols = 20, gw = W - 2 * M, cw = gw / cols, top = 58, rh = Math.min(cw, (H - top - 70) / 19);
+    for (var i = 0; i < 365; i++) {
+      var x, y, w = cw, k = keys[i];
+      if (i < 360) { x = M + (i % cols) * cw; y = top + Math.floor(i / cols) * rh; }
+      else { w = gw / 5; x = M + (i - 360) * w; y = top + 18 * rh; }
+      var hh = i < 360 ? rh : rh * 1.6;
+      pg.rect(x, y, w, hh, { stroke: "#111", sw: st.line });
+      pg.text(x + 1, y + 2.6, String(i + 1), { size: 2, fill: "#777" });
+      if (h) { pg.box(h.id, k, x, y, w, hh, [x + w * .38, y + hh * .4, w * .5, hh * .48]); fillBox(pg, o, h, k, wc, x + .6, y + 3.2, w - 1.2, hh - 3.8); }
+    }
+    pg.rect(M, top, gw, 18 * rh + rh * 1.6, { stroke: "#111", sw: st.frame });
+    var ty = top + 18 * rh + rh * 1.6 + 7, cwid = [18, gw - 18 - 26 - 16, 26, 16], heads = ["Day", "Reward", "Cost", "Done"];
+    var x0 = M;
+    heads.forEach(function (t, i) { pg.rect(x0, ty, cwid[i], 6, { fill: st.head, stroke: "#111", sw: st.line }); pg.text(x0 + cwid[i] / 2, ty + 4.2, st.upper ? t.toUpperCase() : t, { size: 2.6, anchor: "middle", weight: 700 }); x0 += cwid[i]; });
+    for (var r = 1; r <= 4; r++) { x0 = M; cwid.forEach(function (w) { pg.rect(x0, ty + r * 6, w, 6, { stroke: "#111", sw: st.line }); x0 += w; }); }
+    mottoLine(pg, o, W - M, H - 19, "end");
+  }
+
+  // Turn print options into pages. Pure: the same options always give the same layout,
+  // which is what lets a scan find the boxes again later.
+  function buildSheet(o) {
+    var tpl = SHEET_TPLS.find(function (t) { return t.id === o.tpl; }) || SHEET_TPLS[0];
+    var st = SHEET_STYLES[o.style] || SHEET_STYLES.clean;
+    var paper = PAPERS[o.paper] || PAPERS.a4, land = tpl.orient === "land";
+    var w = land ? paper[0] : paper[1], h = land ? paper[1] : paper[0];
+    var items = (o.items || []).map(findHabit).filter(Boolean);
+    var pages = [];
+    if (tpl.perItem) {
+      var list = items.length ? items : [null];
+      list.forEach(function (it, i) {
+        var pg = new Page(w, h, st, o.code, i + 1, list.length);
+        (tpl.id === "d100" ? tplD100 : tplD365)(o, it, pg);
+        pages.push(pg);
+      });
+    } else {
+      var pg = new Page(w, h, st, o.code, 1, 1);
+      if (tpl.id === "daily") tplDaily(o, items, pg);
+      else if (tpl.id === "c75") tplC75(o, items, pg);
+      else tplMonth(o, items, pg, tpl.id === "report");
+      pages.push(pg);
+    }
+    return { tpl: tpl, w: w, h: h, pages: pages };
+  }
+
+  /* --- the Print screen --- */
+  var PRINT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+  function printDefaults() {
+    if (!printUI.month) printUI.month = today().slice(0, 7);
+    var tpl = SHEET_TPLS.find(function (t) { return t.id === printUI.tpl; });
+    if (!printUI.start || printUI._for !== printUI.tpl + printUI.blank) {
+      // filled challenge sheets end today; blank ones start today
+      printUI.start = tpl.kind === "challenge" && !printUI.blank ? iso(addDays(new Date(), -(tpl.days - 1))) : today();
+      printUI._for = printUI.tpl + printUI.blank;
+    }
+  }
+  function printOpts() {
+    printDefaults();
+    var ids = active().map(function (h) { return h.id; });
+    var items = printUI.items ? printUI.items.filter(function (id) { return ids.indexOf(id) > -1; }) : ids;
+    return { tpl: printUI.tpl, items: items, month: printUI.month, start: printUI.start, blank: printUI.blank, style: printUI.style,
+      ink: printUI.ink, mark: printUI.mark, paper: printUI.paper, extra: printUI.extra, motto: printUI.motto, code: printUI.code || (printUI.code = sheetCode()) };
+  }
+  function segOf(opts, cur, onPick, cls) {
+    var s = el("div", "seg" + (cls ? " " + cls : ""));
+    opts.forEach(function (o) {
+      var b = el("button", null, o[1]); b.type = "button";
+      b.setAttribute("aria-pressed", cur === o[0]);
+      b.onclick = function () { onPick(o[0]); };
+      s.appendChild(b);
+    });
+    return s;
+  }
+  function pfield(label, node) { var f = el("div", "field"); f.appendChild(el("label", null, label)); f.appendChild(node); return f; }
+  function rerender() { printUI.code = null; render(); }
+
+  function printView() {
+    var o = printOpts(), sheet = buildSheet(o);
+    var box = el("div", "print-view");
+    var cfg = el("div", "card print-cfg");
+    var hd = el("div", "focus-h"); hd.appendChild(el("h2", null, "Print a tracker sheet")); cfg.appendChild(hd);
+
+    var tl = el("div", "tpl-list");
+    SHEET_TPLS.forEach(function (t) {
+      var b = el("button", "tpl" + (t.id === o.tpl ? " on" : ""));
+      b.type = "button"; b.setAttribute("aria-pressed", t.id === o.tpl);
+      b.appendChild(el("b", null, t.name)); b.appendChild(el("span", null, t.desc));
+      b.onclick = function () { printUI.tpl = t.id; rerender(); };
+      tl.appendChild(b);
+    });
+    cfg.appendChild(pfield("Template", tl));
+
+    cfg.appendChild(pfield("Content", segOf([[false, "Filled with my data"], [true, "Blank to fill by hand"]], o.blank, function (v) { printUI.blank = v; rerender(); })));
+
+    var pills = el("div", "hpills");
+    var allOn = !printUI.items;
+    var allB = el("button", "hpill" + (allOn ? " on" : ""), "All " + noun(true)); allB.type = "button";
+    allB.onclick = function () { printUI.items = null; rerender(); };
+    pills.appendChild(allB);
+    active().forEach(function (h) {
+      var on = o.items.indexOf(h.id) > -1 && !allOn;
+      var b = el("button", "hpill" + (on ? " on" : "")); b.type = "button";
+      var d = el("i"); d.style.borderColor = h.color; d.style.background = on || allOn ? h.color : "transparent";
+      b.appendChild(d); b.appendChild(document.createTextNode(h.name));
+      b.onclick = function () {
+        var cur = printUI.items ? printUI.items.slice() : [];
+        var i = cur.indexOf(h.id);
+        if (i > -1) cur.splice(i, 1); else cur.push(h.id);
+        printUI.items = cur.length ? cur : null; rerender();
+      };
+      pills.appendChild(b);
+    });
+    cfg.appendChild(pfield(sheet.tpl.perItem ? "Which " + noun(true) + " (one page each)" : "Which " + noun(true), pills));
+
+    var tpl = sheet.tpl;
+    var dt = document.createElement("input");
+    if (tpl.kind === "month") { dt.type = "month"; dt.value = o.month; dt.onchange = function () { if (dt.value) { printUI.month = dt.value; rerender(); } }; }
+    else { dt.type = "date"; dt.value = o.start; dt.onchange = function () { if (dt.value) { printUI.start = dt.value; printUI._for = printUI.tpl + printUI.blank; rerender(); } }; }
+    dt.className = "pdate";
+    cfg.appendChild(pfield(tpl.kind === "month" ? "Month" : "Start date (" + tpl.days + " days)", dt));
+
+    var row = el("div", "prow");
+    row.appendChild(pfield("Style", segOf([["clean", "Clean"], ["bold", "Bold"], ["cute", "Cute"]], o.style, function (v) { printUI.style = v; rerender(); })));
+    row.appendChild(pfield("Ink", segOf([["color", "Colour"], ["black", "Black"]], o.ink, function (v) { printUI.ink = v; rerender(); })));
+    if (!o.blank) row.appendChild(pfield("Marks", segOf([["fill", "Fill"], ["dot", "Dot"], ["cross", "✕"]], o.mark, function (v) { printUI.mark = v; rerender(); })));
+    row.appendChild(pfield("Paper", segOf([["a4", "A4"], ["letter", "Letter"]], o.paper, function (v) { printUI.paper = v; rerender(); })));
+    if (!tpl.perItem) row.appendChild(pfield("Empty rows", segOf([[0, "0"], [3, "3"], [6, "6"]], o.extra, function (v) { printUI.extra = v; rerender(); })));
+    cfg.appendChild(row);
+
+    var ms = el("div", "chips-l");
+    MOTTOS.forEach(function (m, i) {
+      var b = el("button", "chip" + (o.motto === i ? "" : " short"), m ? m : "none"); b.type = "button";
+      b.onclick = function () { printUI.motto = i; rerender(); };
+      ms.appendChild(b);
+    });
+    cfg.appendChild(pfield("Motto", ms));
+
+    var acts = el("div", "tm-actions");
+    var pb = el("button", "btn primary", "Print " + (sheet.pages.length > 1 ? sheet.pages.length + " pages" : "")); pb.type = "button";
+    pb.onclick = function () { doPrint(o, sheet); };
+    var sc = el("button", "btn", "Scan a filled sheet"); sc.type = "button";
+    sc.onclick = function () { printUI.scan = { step: "pick" }; render(); };
+    acts.appendChild(pb); acts.appendChild(sc);
+    cfg.appendChild(acts);
+    cfg.appendChild(el("div", "note print-note", o.blank
+      ? "Blank sheets keep your " + noun(true) + " and dates on file (code " + o.code + "), so a photo of the filled-in sheet can be read back with Scan."
+      : "Filled squares are days you logged; small dots are rest days of weekly targets; a slash means not tracked yet. Totals and % count from each " + noun() + "'s start, up to today."));
+
+    var prev = el("div", "print-preview");
+    sheet.pages.slice(0, 3).forEach(function (pg) {
+      var paper = el("div", "paper"); paper.style.aspectRatio = pg.w + " / " + pg.h;
+      paper.innerHTML = pg.svg();
+      prev.appendChild(paper);
+    });
+    if (sheet.pages.length > 3) prev.appendChild(el("div", "note", "+ " + (sheet.pages.length - 3) + " more pages"));
+
+    box.appendChild(cfg); box.appendChild(prev);
+    if (printUI.scan) box = scanView(box);
+    return box;
+  }
+
+  function doPrint(o, sheet) {
+    // remember the layout so a photo of this sheet can be scanned back in
+    if (o.items.length) {
+      state.sheets = (state.sheets || []).filter(function (s) { return s.code !== o.code; });
+      var rec = JSON.parse(JSON.stringify(o)); rec.printed = today();
+      state.sheets.unshift(rec);
+      state.sheets = state.sheets.slice(0, 30);
+      scheduleSave();
+    }
+    var host = document.getElementById("printHost");
+    if (!host) { host = document.createElement("div"); host.id = "printHost"; document.body.appendChild(host); }
+    host.innerHTML = sheet.pages.map(function (pg) { return '<div class="pp">' + pg.svg() + '</div>'; }).join("");
+    var ps = document.getElementById("pageSize");
+    if (!ps) { ps = document.createElement("style"); ps.id = "pageSize"; document.head.appendChild(ps); }
+    ps.textContent = "@page { size: " + sheet.w + "mm " + sheet.h + "mm; margin: 0; } #printHost .pp { width: " + sheet.w + "mm; height: " + sheet.h + "mm; }";
+    document.documentElement.classList.add("printing");
+    var done = function () { document.documentElement.classList.remove("printing"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    setTimeout(function () { window.print(); setTimeout(done, 1500); }, 50);
+    printUI.code = null; // the next sheet gets a fresh code
+  }
+
+  /* ---------- scan a filled paper sheet back in ----------
+     1. find the four corner markers (a black ring with a dot in the middle)
+     2. solve the perspective transform from sheet millimetres to photo pixels
+     3. look inside every tick box for ink, judged against the paper's own brightness nearby
+     4. show the result for review; nothing is logged until "Apply" */
+  function loadPhoto(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { res(img); setTimeout(function () { URL.revokeObjectURL(url); }, 1000); };
+      img.onerror = function () { rej(new Error("That file isn't an image this browser can open (try a JPG or PNG).")); };
+      img.src = url;
+    });
+  }
+  function photoData(img, maxSide) {
+    var s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var cx = c.getContext("2d"); cx.drawImage(img, 0, 0, w, h);
+    var d = cx.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+    for (var i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (d[j] * 299 + d[j + 1] * 587 + d[j + 2] * 114) / 1000;
+    return { w: w, h: h, rgba: d, g: g, canvas: c };
+  }
+  // paper brightness around each pixel: brightest value per block, then smoothed
+  function paperLevel(P) {
+    var B = Math.max(8, Math.round(Math.max(P.w, P.h) / 60)), bw = Math.ceil(P.w / B), bh = Math.ceil(P.h / B);
+    var m = new Float32Array(bw * bh);
+    for (var by = 0; by < bh; by++) for (var bx = 0; bx < bw; bx++) {
+      var vals = [];
+      for (var y = by * B; y < Math.min(P.h, by * B + B); y += 2) for (var x = bx * B; x < Math.min(P.w, bx * B + B); x += 2) vals.push(P.g[y * P.w + x]);
+      vals.sort(function (a, b) { return a - b; });
+      m[by * bw + bx] = vals[Math.floor(vals.length * .9)] || 255;
+    }
+    var sm = new Float32Array(bw * bh);
+    for (var y2 = 0; y2 < bh; y2++) for (var x2 = 0; x2 < bw; x2++) {
+      var s = 0, n = 0;
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+        var yy = y2 + dy, xx = x2 + dx;
+        if (yy >= 0 && yy < bh && xx >= 0 && xx < bw) { s += m[yy * bw + xx]; n++; }
+      }
+      sm[y2 * bw + x2] = Math.max(60, s / n);
+    }
+    return function (x, y) { return sm[Math.min(bh - 1, Math.floor(y / B)) * bw + Math.min(bw - 1, Math.floor(x / B))]; };
+  }
+  function findMarkers(P, paper) {
+    var w = P.w, h = P.h, dark = new Uint8Array(w * h);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var i = y * w + x; dark[i] = P.g[i] < paper(x, y) * .55 ? 1 : 0; }
+    var lab = new Int32Array(w * h), comps = [], stack = [];
+    for (var s = 0; s < w * h; s++) {
+      if (!dark[s] || lab[s]) continue;
+      var id = comps.length + 1, c = { n: 0, sx: 0, sy: 0, x0: w, y0: h, x1: 0, y1: 0, id: id };
+      lab[s] = id; stack.push(s);
+      while (stack.length) {
+        var p = stack.pop(), px = p % w, py = (p - px) / w;
+        c.n++; c.sx += px; c.sy += py;
+        if (px < c.x0) c.x0 = px; if (px > c.x1) c.x1 = px; if (py < c.y0) c.y0 = py; if (py > c.y1) c.y1 = py;
+        if (px > 0 && dark[p - 1] && !lab[p - 1]) { lab[p - 1] = id; stack.push(p - 1); }
+        if (px < w - 1 && dark[p + 1] && !lab[p + 1]) { lab[p + 1] = id; stack.push(p + 1); }
+        if (py > 0 && dark[p - w] && !lab[p - w]) { lab[p - w] = id; stack.push(p - w); }
+        if (py < h - 1 && dark[p + w] && !lab[p + w]) { lab[p + w] = id; stack.push(p + w); }
+      }
+      comps.push(c);
+    }
+    var minS = Math.max(6, Math.min(w, h) * .008), cands = [];
+    comps.forEach(function (c) {
+      var bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
+      if (bw < minS || bh < minS || bw > w * .2 || bh > h * .2) return;
+      var asp = bw / bh; if (asp < .55 || asp > 1.8) return;
+      var fill = c.n / (bw * bh); if (fill < .3 || fill > .88) return;
+      var at = function (fx, fy) { var xx = Math.round(c.x0 + bw * fx), yy = Math.round(c.y0 + bh * fy); return lab[yy * w + xx]; };
+      // a ring with a separate dot in its hole: centre dark but not part of the ring, gaps light
+      var mid = at(.5, .5);
+      if (!mid || mid === c.id) return;
+      if (at(.28, .5) || at(.72, .5) || at(.5, .28) || at(.5, .72)) return;
+      cands.push({ x: c.sx / c.n, y: c.sy / c.n, size: (bw + bh) / 2 });
+    });
+    if (cands.length < 4) return null;
+    var pick = function (f) { return cands.reduce(function (a, b) { return f(b) > f(a) ? b : a; }); };
+    var tl = pick(function (c) { return -(c.x + c.y); }), tr = pick(function (c) { return c.x - c.y; }),
+        br = pick(function (c) { return c.x + c.y; }), bl = pick(function (c) { return c.y - c.x; });
+    var set = [tl, tr, br, bl];
+    if (set.some(function (a, i) { return set.indexOf(a) !== i; })) return null;
+    return set;
+  }
+  // homography: maps (u,v) in sheet mm to (x,y) in photo px, from four point pairs
+  function homography(src, dst) {
+    var A = [], b = [];
+    for (var i = 0; i < 4; i++) {
+      var u = src[i][0], v = src[i][1], x = dst[i].x, y = dst[i].y;
+      A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); b.push(x);
+      A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); b.push(y);
+    }
+    for (var c = 0; c < 8; c++) { // Gaussian elimination with partial pivoting
+      var p = c; for (var r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      var t = A[c]; A[c] = A[p]; A[p] = t; var tb = b[c]; b[c] = b[p]; b[p] = tb;
+      if (Math.abs(A[c][c]) < 1e-12) return null;
+      for (var r2 = 0; r2 < 8; r2++) {
+        if (r2 === c) continue;
+        var f = A[r2][c] / A[c][c];
+        for (var k = c; k < 8; k++) A[r2][k] -= f * A[c][k];
+        b[r2] -= f * b[c];
+      }
+    }
+    var hm = b.map(function (v, i) { return v / A[i][i]; });
+    return function (u, v) { var z = hm[6] * u + hm[7] * v + 1; return [(hm[0] * u + hm[1] * v + hm[2]) / z, (hm[3] * u + hm[4] * v + hm[5]) / z]; };
+  }
+  function readCells(P, paper, H, cells) {
+    return cells.map(function (c) {
+      var s = c.s, ink = 0, n = 0, N = 11;
+      for (var iy = 0; iy < N; iy++) for (var ix = 0; ix < N; ix++) {
+        var pt = H(s[0] + s[2] * (ix + .5) / N, s[1] + s[3] * (iy + .5) / N), x = Math.round(pt[0]), y = Math.round(pt[1]);
+        if (x < 0 || y < 0 || x >= P.w || y >= P.h) continue;
+        var i = y * P.w + x, j = i * 4, r = P.rgba[j], g = P.rgba[j + 1], bl = P.rgba[j + 2];
+        var mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), sat = mx ? (mx - mn) / mx : 0, ratio = P.g[i] / paper(x, y);
+        n++;
+        if (ratio < .68 || (sat > .25 && ratio < .94)) ink++; // pencil/pen, or a coloured marker
+      }
+      var f = n ? ink / n : 0;
+      // empty boxes read ~0%; thin pen ticks ~8-15%; dots and fills far more
+      return { hid: c.hid, date: c.date, f: f, on: f >= .06, unsure: f >= .03 && f < .09 };
+    });
+  }
+  async function runScan(file, rec) {
+    var o = JSON.parse(JSON.stringify(rec));
+    var sheet = buildSheet(o);
+    var img = await loadPhoto(file);
+    var P = photoData(img, 1600), paper = paperLevel(P);
+    var pages = sheet.pages, best = null;
+    var mk = findMarkers(P, paper);
+    if (!mk) throw new Error("Couldn't find the four corner squares. Lay the sheet flat in even light and make sure all four corners are in the photo.");
+    // multi-page sheets: the photo is of one page; the user picks which (default page 1)
+    var pg = pages[Math.min(pages.length - 1, Math.max(0, (printUI.scan.page || 1) - 1))];
+    var H = homography(pg.fid, mk);
+    if (!H) throw new Error("The corners didn't line up. Try a straighter photo.");
+    best = readCells(P, paper, H, pg.cells);
+    return { cells: best, photo: P, marks: mk, H: H, page: pg };
+  }
+
+  function scanView(under) {
+    var sc = printUI.scan;
+    var overlay = el("div", "drawer-overlay" + (sc.fresh === false ? "" : " fresh"));
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) { printUI.scan = null; render(); } });
+    var d = el("aside", "drawer scan-drawer" + (sc.fresh === false ? "" : " enter"));
+    sc.fresh = false;
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Scan a filled sheet");
+    var head = el("div", "drawer-head");
+    var hl = el("div"); hl.appendChild(el("b", null, "Scan a filled sheet"));
+    hl.appendChild(el("div", "hint", "Photograph a sheet you printed blank from here, and the ticked boxes get logged after you check them."));
+    var x = el("button", "icon-btn", "✕"); x.setAttribute("aria-label", "Close"); x.onclick = function () { printUI.scan = null; render(); };
+    head.appendChild(hl); head.appendChild(x); d.appendChild(head);
+    var body = el("div", "drawer-body");
+    var sheets = (state.sheets || []).filter(function (s) { return s.items && s.items.some(findHabit); });
+
+    if (sc.step === "pick") {
+      if (!sheets.length) body.appendChild(el("div", "drawer-empty", "No printed sheets on file yet. Print a blank sheet first: its layout is remembered so the photo can be read."));
+      var ul = el("ul", "drawer-list");
+      sheets.forEach(function (s) {
+        var tpl = SHEET_TPLS.find(function (t) { return t.id === s.tpl; }) || SHEET_TPLS[0];
+        var li = el("li", "drawer-row");
+        var info = el("div", "info");
+        info.appendChild(el("div", "name", s.code + " · " + tpl.name));
+        var when = tpl.kind === "month" ? MONTHS[+s.month.split("-")[1] - 1] + " " + s.month.split("-")[0] : "from " + shortDate(s.start);
+        info.appendChild(el("div", "meta", when + " · " + s.items.map(function (id) { var h = findHabit(id); return h ? h.name : "?"; }).join(", ") + " · printed " + shortDate(s.printed)));
+        var b = el("button", "btn", "Use"); b.type = "button";
+        b.onclick = function () { printUI.scan = { step: "photo", code: s.code, page: 1 }; render(); };
+        li.appendChild(info); li.appendChild(b); ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    } else {
+      var rec = sheets.find(function (s) { return s.code === sc.code; });
+      if (!rec) { printUI.scan = { step: "pick" }; return scanView(under); }
+      var nPages = buildSheet(JSON.parse(JSON.stringify(rec))).pages.length;
+      var sec = el("div", "drawer-sec");
+      sec.appendChild(el("div", "note", "Sheet " + rec.code + ". Lay it flat in even light, fit the whole page in the frame (all four corner squares), and avoid strong shadows."));
+      if (nPages > 1) sec.appendChild(pfield("Which page is in the photo", segOf(Array.from({ length: nPages }, function (_, i) { return [i + 1, String(i + 1)]; }), sc.page || 1, function (v) { sc.page = v; sc.result = null; render(); })));
+      var fi = document.createElement("input");
+      fi.type = "file"; fi.accept = "image/*"; fi.setAttribute("capture", "environment"); fi.hidden = true;
+      var pick = el("button", "btn primary", sc.result ? "Use a different photo" : "Take or choose a photo"); pick.type = "button";
+      pick.onclick = function () { fi.click(); };
+      fi.onchange = function () {
+        var f = fi.files && fi.files[0]; if (!f) return;
+        sc.busy = true; sc.err = ""; render();
+        runScan(f, rec).then(function (r) { sc.result = r; sc.busy = false; render(); })
+          .catch(function (e) { sc.err = e && e.message ? e.message : String(e); sc.busy = false; sc.result = null; render(); });
+      };
+      var row = el("div", "bk-btns"); row.appendChild(pick); row.appendChild(fi);
+      var back = el("button", "btn", "Other sheet"); back.type = "button"; back.onclick = function () { printUI.scan = { step: "pick" }; render(); };
+      row.appendChild(back);
+      sec.appendChild(row);
+      if (sc.busy) sec.appendChild(el("div", "note", "Reading the sheet…"));
+      if (sc.err) sec.appendChild(el("div", "bk-msg err", sc.err));
+      body.appendChild(sec);
+      if (sc.result) body.appendChild(scanReview(sc, rec));
+    }
+    d.appendChild(body);
+    overlay.appendChild(d);
+    var frag = el("div"); frag.appendChild(under); frag.appendChild(overlay);
+    return frag;
+  }
+
+  function scanReview(sc, rec) {
+    var r = sc.result, wrap = el("div", "drawer-sec");
+    // the photo, with every box we read marked: green = ticked, grey = empty, amber ring = please check
+    var cv = document.createElement("canvas"), P = r.photo, s = Math.min(1, 360 / P.w);
+    cv.width = Math.round(P.w * s); cv.height = Math.round(P.h * s); cv.className = "scan-photo";
+    var cx = cv.getContext("2d"); cx.drawImage(P.canvas, 0, 0, cv.width, cv.height);
+    r.marks.forEach(function (m) { cx.strokeStyle = "#0A84FF"; cx.lineWidth = 2; cx.strokeRect(m.x * s - 6, m.y * s - 6, 12, 12); });
+    r.cells.forEach(function (c, i) {
+      var cell = r.page.cells[i], pt = r.H(cell.s[0] + cell.s[2] / 2, cell.s[1] + cell.s[3] / 2);
+      cx.beginPath(); cx.arc(pt[0] * s, pt[1] * s, Math.max(1.5, 2.2), 0, 7);
+      cx.fillStyle = c.on ? "#34C759" : "rgba(120,120,128,.55)"; cx.fill();
+      if (c.unsure) { cx.strokeStyle = "#FF9F0A"; cx.lineWidth = 1.2; cx.stroke(); }
+    });
+    wrap.appendChild(cv);
+    var t = today(), byH = {};
+    r.cells.forEach(function (c) { (byH[c.hid] = byH[c.hid] || []).push(c); });
+    var newN = 0, onN = 0, skipped = 0;
+    r.cells.forEach(function (c) {
+      if (!c.on) return; onN++;
+      var h = findHabit(c.hid);
+      if (!h || c.date > t || c.date < h.start) { skipped++; return; }
+      if (!isDone(h, c.date)) newN++;
+    });
+    wrap.appendChild(el("div", "note", onN + " ticked boxes found, " + newN + " not logged yet" + (skipped ? ", " + skipped + " outside the tracked dates (skipped)" : "") + ". Tap a square to fix it; amber-ringed ones were faint."));
+    Object.keys(byH).forEach(function (hid) {
+      var h = findHabit(hid); if (!h) return;
+      var line = el("div", "scan-row");
+      var lab = el("div", "scan-name"); var sq = el("span", "sq"); sq.style.background = h.color; lab.appendChild(sq); lab.appendChild(el("span", null, h.name));
+      line.appendChild(lab);
+      var cells = el("div", "scan-cells");
+      byH[hid].forEach(function (c) {
+        var b = el("button", "scan-cell" + (c.on ? " on" : "") + (c.unsure ? " unsure" : "") + (isDone(h, c.date) ? " had" : ""));
+        b.type = "button"; b.title = prettyDate(c.date) + (c.on ? " — ticked" : " — empty") + (isDone(h, c.date) ? " (already logged)" : "");
+        if (c.on) b.style.background = h.color;
+        b.onclick = function () { c.on = !c.on; c.unsure = false; render(); };
+        cells.appendChild(b);
+      });
+      line.appendChild(cells);
+      wrap.appendChild(line);
+    });
+    var apply = el("button", "btn primary block", "Log " + newN + (newN === 1 ? " day" : " days")); apply.type = "button";
+    apply.disabled = !newN;
+    apply.onclick = function () {
+      var n = 0;
+      r.cells.forEach(function (c) {
+        var h = findHabit(c.hid);
+        if (!c.on || !h || c.date > t || c.date < h.start || isDone(h, c.date)) return;
+        h.log[c.date] = isSupp(h) ? doses(h) : Math.max(1, h.log[c.date] || 0); n++;
+      });
+      printUI.scan = null; state.printOpen = false;
+      scheduleSave("Scanned " + rec.code + ": logged " + n + (n === 1 ? " day" : " days"));
+      render();
+    };
+    var ab = el("div", "tm-actions"); ab.appendChild(apply); wrap.appendChild(ab);
+    return wrap;
+  }
+
   /* ---------- boot ---------- */
   load().then(function (raw) {
     demoRaw = raw;
@@ -3273,6 +4110,7 @@ button.chip:hover { color: var(--tint); }
       resetUndoBase();
       timerInit();
       render();
+      window.HabitGridDemo = { buildSheet: buildSheet, printOpts: printOpts, printUI: printUI }; // for automated checks of print/scan
       return;
     }
     if (raw) {
@@ -3282,6 +4120,7 @@ button.chip:hover { color: var(--tint); }
         if (VIEWS.indexOf(d.view) > -1) state.view = d.view;
         if (WEEK_OPTIONS.indexOf(d.weeks) > -1) state.weeks = d.weeks;
         if (d.section === "supp") state.section = "supp";
+        if (Array.isArray(d.sheets)) state.sheets = d.sheets;
         if (Array.isArray(d.sessions)) state.sessions = d.sessions;
         if (Array.isArray(d.targets)) state.targets = d.targets;
         if (d.fcfg && typeof d.fcfg === 'object') state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
