@@ -1820,10 +1820,12 @@ input.pdate { max-width: 220px; }
     var exp = el("button", "btn", "Export JSON");
     var imp = el("button", "btn", "Import JSON");
     var reset = el("button", "btn danger", "Reset everything");
-    g1.appendChild(exp); g1.appendChild(imp); g1.appendChild(backupButton()); g1.appendChild(reset);
+    g1.appendChild(exp); g1.appendChild(imp);
+    if (!cloud.user) g1.appendChild(backupButton()); // folder backups only matter without cloud sync
+    g1.appendChild(reset);
     btns.appendChild(g1);
     p.appendChild(btns);
-    var bkp = backupPanel();
+    var bkp = cloud.user ? null : backupPanel();
     if (bkp) p.appendChild(bkp);
 
     var ta = document.createElement("textarea");
@@ -3300,6 +3302,7 @@ input.pdate { max-width: 220px; }
   }
 
   function backupBanner() {
+    if (cloud.user) return null; // signed in: the cloud keeps daily backups, so no reminder
     if (!bkDue()) return null;
     var b = el("div", "bk-banner");
     b.setAttribute("role", "status");
@@ -3325,7 +3328,7 @@ input.pdate { max-width: 220px; }
     var b = el("button", "btn ico" + (bkUI.open ? " open" : "") + (bk.on ? " on" : ""));
     b.type = "button";
     b.innerHTML = ICON_FOLDERCOG + '<i class="dot"></i>';
-    var label = bk.on ? "Auto-backup folder: " + bk.folder : "Set up weekly auto-backup";
+    var label = bk.on ? "Auto-backup folder: " + bk.folder : "Set up daily auto-backup to a folder";
     b.title = label;
     b.setAttribute("aria-label", label);
     b.setAttribute("aria-expanded", bkUI.open);
@@ -4287,9 +4290,10 @@ input.pdate { max-width: 220px; }
     if (unsub) { unsub(); unsub = null; }
     cloud.user = u ? { uid: u.uid, email: u.email || "", name: u.displayName || "" } : null;
     cloud.meta = null; cloud.backups = null; cloud.choose = null; cloud.linked = false;
-    if (!u) { fdoc = null; setCloud("signed-out"); return; }
+    if (!u) { fdoc = null; setCloud("signed-out"); render(); return; }
     fdoc = firebase.firestore().collection("users").doc(u.uid);
     setCloud(navigator.onLine === false ? "offline" : "connecting");
+    render();
     unsub = fdoc.onSnapshot({ includeMetadataChanges: true }, function (snap) {
       if (snap.metadata.hasPendingWrites) return;          // our own write, not yet confirmed
       if (snap.metadata.fromCache && !cloud.linked) return;  // first decision waits for the server's copy
