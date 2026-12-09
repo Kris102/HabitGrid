@@ -3648,12 +3648,13 @@ input.pdate { max-width: 220px; }
                  ["Consistency", o.blank || overall == null ? "        %" : overall + "%"],
                  ["Habit that needs simplifying", o.blank || !worst || all.length < 2 ? "" : worst.h.name + " — " + worst.ps.pct + "%"],
                  ["How do I feel compared to last month?", ""]];
-    var ly = fy + 13, lh = (bh - 16) / lines.length;
+    // one line per question: question on the left, answer right-aligned on the same baseline, so they never collide
+    var ly = fy + 10, lh = Math.min(12, (bh - 12) / lines.length);
     lines.forEach(function (l, i) {
-      var yy = ly + i * lh;
-      pg.text(M + 4, yy + 2, l[0] + ":", { size: 2.9 });
-      pg.line(M + 4, yy + lh - 2.5, M + bw - 4, yy + lh - 2.5, .2, "#888");
-      if (l[1]) pg.text(M + 6, yy + lh - 3.4, l[1], { size: 3.1, weight: 700 });
+      var base = ly + (i + 1) * lh - 2.6;
+      pg.text(M + 4, base, l[0] + ":", { size: 2.9 });
+      pg.line(M + 4, base + 1.4, M + bw - 4, base + 1.4, .2, "#888");
+      if (l[1]) pg.text(M + bw - 4, base, l[1], { size: 3.1, weight: 700, anchor: "end" });
     });
     pg.rect(M + bw + 6, fy, W - 2 * M - bw - 6, bh * .62, { stroke: "#111", sw: st.frame, rx: 1.5 });
     pg.text(M + bw + 10, fy + 6, st.upper ? "NOTES" : "Notes", { size: 3, weight: 700, fill: "#555" });
