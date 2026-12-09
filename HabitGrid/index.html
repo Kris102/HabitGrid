@@ -218,6 +218,37 @@ button.chip:hover { color: var(--tint); }
 .tb-more > .wseg { order: -1; }
 .tb-more > .theme-tog { order: 10; }
 .masthead .tb-more-btn, .masthead .mob-label { display: none; }
+/* phone tab bar: fixed, see-through panel, no blur */
+.tabbar { display: none; }
+@media (max-width: 600px) {
+  .tabbar {
+    display: flex; position: fixed; z-index: 55; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+    gap: 4px; padding: 6px; border-radius: 28px;
+    background: color-mix(in srgb, var(--panel) 84%, transparent);
+    border: .5px solid var(--hairline-2);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+  .tab {
+    flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    min-height: 54px; padding: 8px 0 6px; border: 0; border-radius: 22px; background: none;
+    color: var(--ink-3); font: 500 10.5px/1 var(--font); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .tab svg { width: 24px; height: 24px; }
+  .tab.on { color: var(--tint); background: var(--fill); }
+  .tab:active { transform: scale(.95); }
+  .tab-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tab-dot { position: absolute; top: 6px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+  .tab-dot[data-st="live"] { background: var(--live); animation: fpulse 1.4s ease-in-out infinite; }
+  .tab-dot[data-st="ok"] { background: #34c759; }
+  .tab-dot[data-st="busy"] { background: #ff9f0a; }
+  .tab-dot[data-st="off"] { background: #8e8e93; }
+  .tab-dot[data-st="err"], .tab-dot[data-st="ask"] { background: #ff3b30; }
+  .tab-dot[data-st="out"] { display: none; }
+  /* those places now live in the tab bar */
+  .brand > .fbtn { display: none; }
+  .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
 /* account & sync */
 .fbtn.acct { position: relative; }
 .acct-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--canvas); background: transparent; }
@@ -1246,6 +1277,7 @@ input.pdate { max-width: 220px; }
     }
     wrap.appendChild(dataPanel());
     root.appendChild(wrap);
+    if (!state.reordering) root.appendChild(tabBar());
     if (state.reordering && !state.focus && !state.printOpen) {
       root.appendChild(arrangeBar());
       if (state.arrangeFocus) {
@@ -2435,6 +2467,43 @@ input.pdate { max-width: 220px; }
     };
     return b;
   }
+  /* phone tab bar: the app's main places, always in thumb reach */
+  var GRID_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1.3"/><rect x="9.5" y="3" width="5" height="5" rx="1.3"/><rect x="16" y="3" width="5" height="5" rx="1.3"/><rect x="3" y="9.5" width="5" height="5" rx="1.3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="16" y="9.5" width="5" height="5" rx="1.3"/><rect x="3" y="16" width="5" height="5" rx="1.3"/><rect x="9.5" y="16" width="5" height="5" rx="1.3"/><rect x="16" y="16" width="5" height="5" rx="1.3"/></svg>';
+  function goSection(sec) {
+    var changed = state.section !== sec;
+    state.section = sec; state.focus = false; state.editing = null; state.printOpen = false; printUI.scan = null;
+    if (changed) scheduleSave();
+    render(); window.scrollTo(0, 0);
+  }
+  function openFocus() {
+    if (state.focus) return;
+    state.focus = true; state.editing = null; state.printOpen = false; printUI.scan = null;
+    manual.date = today();
+    if (!tm.running && elapsedMs() === 0) { tm.mode = "manual"; tm.phase = "focus"; saveTimerState(); }
+    render(); window.scrollTo(0, 0);
+  }
+  function tabBar() {
+    var bar = el("nav", "tabbar");
+    bar.setAttribute("aria-label", "Sections");
+    var tabs = [
+      { id: "habit", label: "Habits", icon: GRID_ICON, on: !state.focus && state.section !== "supp", go: function () { goSection("habit"); } },
+      { id: "supp", label: "Supplements", icon: PILL_ICON, on: !state.focus && state.section === "supp", go: function () { goSection("supp"); } },
+      { id: "focus", label: "Focus", icon: STOPWATCH_ICON, on: state.focus, go: openFocus, dot: tm.running ? "live" : "" }
+    ];
+    if (cloudOn()) tabs.push({ id: "sync", label: "Sync", icon: CLOUD_ICON, on: !!state.acctOpen, dot: cloudState(),
+      go: function () { state.acctOpen = true; state.acctEnter = true; if (cloud.user) loadBackups(); render(); } });
+    tabs.forEach(function (t) {
+      var b = el("button", "tab" + (t.on ? " on" : ""));
+      b.type = "button"; b.innerHTML = t.icon;
+      b.appendChild(el("span", "tab-l", t.label));
+      if (t.dot) { var d = el("i", "tab-dot"); d.dataset.st = t.dot; b.appendChild(d); }
+      if (t.on) b.setAttribute("aria-current", "page");
+      b.onclick = t.go;
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+
   function focusButton() {
     var b = el("button", "fbtn" + (state.focus ? " open" : "") + (tm.running ? " live" : ""));
     b.id = "fbtn"; b.type = "button";
