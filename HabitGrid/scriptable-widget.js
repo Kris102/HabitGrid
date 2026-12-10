@@ -1,18 +1,47 @@
 // HabitGrid widget for Scriptable (https://scriptable.app)
 // Copy this from HabitGrid › cloud button › Home-screen widget (it fills in the three values below).
-// Widget parameter (long-press the widget › Edit Widget › Parameter): empty = habits, "supp" = supplements.
 // Works on the home screen (small, medium, large) and the lock screen (circular, rectangular, inline).
+//
+// Widget parameter (long-press the widget › Edit Widget › Parameter). Mix any of these words:
+//   layout:  list (default) · grid (squares like the app) · ring (today's progress)
+//   theme:   auto (default, follows the phone) · light · dark · black
+//   section: supp  (supplements instead of habits)
+//   names:   anything else picks habits by name, comma-separated, e.g.  grid dark Reading, Exercise
 
 const CONFIG = { project: "__PROJECT__", apiKey: "__APIKEY__", key: "__KEY__" };
 
+function parseParam(raw) {
+  const o = { layout: "list", theme: "auto", supp: false, names: [] };
+  const rest = [];
+  String(raw || "").split(/[\s,]+/).forEach(w => {
+    const x = w.toLowerCase();
+    if (!x) return;
+    if (["list", "grid", "ring"].includes(x)) o.layout = x;
+    else if (["auto", "light", "dark", "black"].includes(x)) o.theme = x;
+    else if (x.startsWith("supp")) o.supp = true;
+    else rest.push(w);
+  });
+  // names: split the leftover text on commas so "Japanese Study" stays one name
+  const left = String(raw || "").split(",").map(part => part.trim().split(/\s+/).filter(w => rest.includes(w)).join(" ")).filter(Boolean);
+  o.names = left.map(n => n.toLowerCase());
+  return o;
+}
+const P = parseParam(args.widgetParameter);
+
 const fm = FileManager.local();
 const CACHE = fm.joinPath(fm.documentsDirectory(), "habitgrid-widget-" + CONFIG.key.slice(0, 6) + ".json");
+function tone(light, dark) {
+  if (P.theme === "light") return light;
+  if (P.theme === "dark" || P.theme === "black") return dark;
+  return Color.dynamic(light, dark);
+}
 const C = {
-  bg: Color.dynamic(new Color("#FFFFFF"), new Color("#1C1C1E")),
-  ink: Color.dynamic(new Color("#000000"), new Color("#FFFFFF")),
-  ink2: Color.dynamic(new Color("#3C3C43", 0.6), new Color("#EBEBF5", 0.6)),
-  empty: Color.dynamic(new Color("#E9E9EE"), new Color("#2C2C2E")),
+  bg: P.theme === "black" ? new Color("#000000") : tone(new Color("#FFFFFF"), new Color("#1C1C1E")),
+  ink: tone(new Color("#000000"), new Color("#FFFFFF")),
+  ink2: tone(new Color("#3C3C43", 0.6), new Color("#EBEBF5", 0.6)),
+  empty: P.theme === "black" ? new Color("#1C1C1E") : tone(new Color("#E9E9EE"), new Color("#2C2C2E")),
   red: new Color("#FF3B30"),
+  green: new Color("#34C759"),
 };
 const LEVEL_ALPHA = [0, 0.32, 0.56, 0.8, 1];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -63,8 +92,13 @@ function catchUp(feed) {
     }
     return o;
   };
-  return { items: (args.widgetParameter || "").trim().toLowerCase().startsWith("supp") ? feed.supps.map(fix) : feed.habits.map(fix),
-           supp: (args.widgetParameter || "").trim().toLowerCase().startsWith("supp"), url: feed.url, stale: feed.stale };
+  let items = (P.supp ? feed.supps : feed.habits).map(fix);
+  if (P.names.length) {
+    // pick by name, in the order written; also look in the other section, so "Vitamin D3" works without "supp"
+    const pool = items.concat((P.supp ? feed.habits : feed.supps).map(fix));
+    items = P.names.map(n => pool.find(it => it.n.toLowerCase() === n) || pool.find(it => it.n.toLowerCase().startsWith(n))).filter(Boolean);
+  }
+  return { items: items, supp: P.supp, url: feed.url, stale: feed.stale };
 }
 
 function streakText(it, long) {
@@ -77,19 +111,20 @@ function cell(stack, it, ch, size) {
   const c = stack.addStack();
   c.size = new Size(size, size);
   c.cornerRadius = Math.max(2, size * 0.26);
-  if (ch === "-") { c.backgroundColor = Color.clear(); return; }
+  if (ch === "-") { c.backgroundColor = Color.clear(); return c; }
   if (ch === "r") {
     c.backgroundColor = C.empty;
     c.centerAlignContent();
     const t = c.addText("•");
     t.font = Font.boldSystemFont(size * 0.7);
     t.textColor = new Color(it.c, 0.8);
-    return;
+    return c;
   }
   const lvl = +ch;
-  if (!lvl) { c.backgroundColor = C.empty; return; }
+  if (!lvl) { c.backgroundColor = C.empty; return c; }
   const step = it.m > 4 || it.m < 4 ? Math.max(1, Math.round(lvl / it.m * 4)) : Math.min(lvl, 4);
   c.backgroundColor = new Color(it.c, LEVEL_ALPHA[Math.min(step, 4)]);
+  return c;
 }
 
 function strip(parent, it, n, size, gap) {
@@ -212,6 +247,167 @@ function buildLarge(w, data) {
   w.addSpacer();
 }
 
+/* ---- grid layout: squares like the app, one column per week, Sunday on top ---- */
+function weekGrid(parent, it, weeks, size, gap) {
+  const g = parent.addStack();
+  g.layoutHorizontally();
+  g.spacing = gap;
+  const dow = new Date().getDay(), d = it.d;
+  for (let c = 0; c < weeks; c++) {
+    const col = g.addStack();
+    col.layoutVertically();
+    col.spacing = gap;
+    for (let r = 0; r < 7; r++) {
+      const back = (weeks - 1 - c) * 7 + (dow - r);   // days before today
+      const x = cell(col, it, back < 0 || back >= d.length ? "-" : d[d.length - 1 - back], size);
+      if (back === 0) { x.borderColor = C.ink2; x.borderWidth = 1.5; }   // today
+    }
+  }
+  return g;
+}
+function gridTile(parent, it, weeks, size, gap, big) {
+  const t = parent.addStack();
+  t.layoutVertically();
+  const h = t.addStack();
+  h.layoutHorizontally();
+  h.centerAlignContent();
+  dot(h, it, big ? 9 : 8);
+  h.addSpacer(5);
+  const n = h.addText(it.n);
+  n.font = Font.semiboldSystemFont(big ? 13 : 11); n.textColor = C.ink; n.lineLimit = 1;
+  h.addSpacer();
+  const s = h.addText(streakText(it, false));
+  s.font = Font.semiboldSystemFont(big ? 12 : 10); s.textColor = it.low ? C.red : C.ink2;
+  t.addSpacer(big ? 6 : 4);
+  weekGrid(t, it, weeks, size, gap);
+  return t;
+}
+function buildGrid(w, data, family) {
+  const items = data.items;
+  if (family === "small") {
+    gridTile(w, items[0], 9, 10.5, 2.4, false);
+    w.addSpacer();
+    return;
+  }
+  header(w, data, false);
+  w.addSpacer(8);
+  if (family === "medium") {
+    if (items.length === 1) { gridTile(w, items[0], 20, 11, 2.6, true); w.addSpacer(); return; }
+    const row = w.addStack();
+    row.layoutHorizontally();
+    gridTile(row, items[0], 10, 10.5, 2.3, false);
+    row.addSpacer();
+    gridTile(row, items[1], 10, 10.5, 2.3, false);
+    w.addSpacer();
+    return;
+  }
+  // large: one big, or a 2 × 2 / 2 × 3 board
+  if (items.length === 1) { gridTile(w, items[0], 20, 13, 2.8, true); w.addSpacer(); return; }
+  const many = items.length > 4, n = Math.min(items.length, many ? 6 : 4);
+  for (let i = 0; i < n; i += 2) {
+    if (i) w.addSpacer(many ? 10 : 14);
+    const row = w.addStack();
+    row.layoutHorizontally();
+    gridTile(row, items[i], 10, many ? 9 : 10.5, many ? 2.2 : 2.4, false);
+    row.addSpacer();
+    if (items[i + 1]) gridTile(row, items[i + 1], 10, many ? 9 : 10.5, many ? 2.2 : 2.4, false);
+  }
+  w.addSpacer();
+}
+
+/* ---- ring layout: how much of today is done ---- */
+function ringImage(frac, px, line, color) {
+  const dc = new DrawContext();
+  dc.size = new Size(px, px);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const c = px / 2, rad = (px - line) / 2;
+  function arc(from, to, col) {
+    const p = new Path(), steps = Math.max(2, Math.ceil((to - from) * 90));
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = -Math.PI / 2 + 2 * Math.PI * (from + (to - from) * i / steps);
+      pts.push(new Point(c + rad * Math.cos(a), c + rad * Math.sin(a)));
+    }
+    p.addLines(pts);
+    dc.addPath(p);
+    dc.setStrokeColor(col);
+    dc.setLineWidth(line);
+    dc.strokePath();
+    // round the ends
+    [pts[0], pts[pts.length - 1]].forEach(q => {
+      dc.setFillColor(col);
+      dc.fillEllipse(new Rect(q.x - line / 2, q.y - line / 2, line, line));
+    });
+  }
+  arc(0, 1, new Color("#8E8E93", 0.25));
+  if (frac > 0) arc(0, Math.min(1, frac), color);
+  return dc.getImage();
+}
+function ring(parent, data, px, line) {
+  const done = data.items.filter(i => i.done).length, total = data.items.length;
+  const all = done === total && total > 0;
+  const box = parent.addStack();
+  box.size = new Size(px, px);
+  box.backgroundImage = ringImage(total ? done / total : 0, px, line, all ? C.green : new Color("#2DD4BF"));
+  box.layoutVertically();
+  box.centerAlignContent();
+  const inner = box.addStack();
+  inner.layoutVertically();
+  inner.addSpacer();
+  [[done + "/" + total, Font.boldRoundedSystemFont(px * 0.24), C.ink], [data.supp ? "pills" : "今日", Font.systemFont(px * 0.11), C.ink2]].forEach(([s, f, col]) => {
+    const r = inner.addStack();
+    r.layoutHorizontally();
+    r.addSpacer();
+    const t = r.addText(s); t.font = f; t.textColor = col;
+    r.addSpacer();
+  });
+  inner.addSpacer();
+}
+function buildRing(w, data, family) {
+  if (family === "small") {
+    const r = w.addStack(); r.layoutHorizontally(); r.addSpacer(); ring(r, data, 118, 13); r.addSpacer();
+    return;
+  }
+  if (family === "medium") {
+    const row = w.addStack();
+    row.layoutHorizontally();
+    row.centerAlignContent();
+    ring(row, data, 118, 13);
+    row.addSpacer(16);
+    const list = row.addStack();
+    list.layoutVertically();
+    data.items.slice(0, 5).forEach((it, i) => {
+      if (i) list.addSpacer(5);
+      const r = list.addStack();
+      r.layoutHorizontally();
+      r.centerAlignContent();
+      dot(r, it, 9);
+      r.addSpacer(6);
+      const n = r.addText(it.n); n.font = Font.systemFont(12.5); n.textColor = it.done ? C.ink2 : C.ink; n.lineLimit = 1;
+      r.addSpacer();
+      const s = r.addText(streakText(it, false)); s.font = Font.semiboldSystemFont(11); s.textColor = it.low ? C.red : C.ink2;
+    });
+    if (data.items.length > 5) { list.addSpacer(3); const m = list.addText("+" + (data.items.length - 5) + " more"); m.font = Font.systemFont(10); m.textColor = C.ink2; }
+    return;
+  }
+  const top = w.addStack(); top.layoutHorizontally(); top.addSpacer(); ring(top, data, 132, 14); top.addSpacer();
+  w.addSpacer(12);
+  data.items.slice(0, 6).forEach((it, i) => {
+    if (i) w.addSpacer(8);
+    const r = w.addStack();
+    r.layoutHorizontally();
+    r.centerAlignContent();
+    dot(r, it, 9);
+    r.addSpacer(6);
+    const n = r.addText(it.n); n.font = Font.systemFont(12.5); n.textColor = C.ink; n.lineLimit = 1;
+    r.addSpacer(8);
+    r.addSpacer();
+    strip(r, it, 14, 12.5, 2.8);
+  });
+  w.addSpacer();
+}
+
 function buildLock(w, data, family) {
   const done = data.items.filter(i => i.done).length, total = data.items.length;
   if (family === "accessoryInline") {
@@ -254,14 +450,17 @@ async function main() {
     if (CONFIG.key.indexOf("__") === 0) throw new Error("Copy this script from HabitGrid › cloud button › Home-screen widget.");
     const data = catchUp(await loadFeed());
     w = new ListWidget();
-    if (!data.items.length) throw new Error(data.supp ? "No supplements yet." : "No habits yet.");
+    if (!data.items.length) throw new Error(P.names.length ? "No habit called “" + P.names.join(", ") + "”." : data.supp ? "No supplements yet." : "No habits yet.");
     if (family.indexOf("accessory") === 0) {
       buildLock(w, data, family);
     } else {
       w.backgroundColor = C.bg;
       w.setPadding(14, 14, 12, 14);
-      if (family === "small") buildSmall(w, data);
-      else if (family === "large" || family === "extraLarge") buildLarge(w, data);
+      const fam = family === "extraLarge" ? "large" : family;
+      if (P.layout === "grid") buildGrid(w, data, fam);
+      else if (P.layout === "ring") buildRing(w, data, fam);
+      else if (fam === "small") buildSmall(w, data);
+      else if (fam === "large") buildLarge(w, data);
       else buildMedium(w, data);
     }
     if (data.url) w.url = data.url;

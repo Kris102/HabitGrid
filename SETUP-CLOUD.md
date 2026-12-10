@@ -45,7 +45,14 @@ The app is then live at `https://habitgrid-yourname.web.app`.
 2. In HabitGrid (signed in), open the cloud panel and tap **Set up widget**, then **Copy widget script**.
 3. In Scriptable, tap **+**, paste, and name the script `HabitGrid`.
 4. Long-press the home screen and choose **Edit Home Screen**. Tap **+**, choose **Scriptable**, pick small, medium or large, and add it. Tap the new widget, set **Script** to HabitGrid, and set **When Interacting** to **Run Script**.
-5. Optional: set **Parameter** to `supp` to show supplements. Lock-screen widgets work too.
+5. Optional: type words into **Parameter** to change the widget. Mix any of them:
+   - **Layout:** `list` (default: names, streaks and a strip of recent days), `grid` (squares like the app), `ring` (how much of today is done).
+   - **Theme:** `light`, `dark` or `black`. Without one it follows the phone's light/dark mode.
+   - **Section:** `supp` shows supplements instead of habits.
+   - **Names:** any habit names, comma-separated, show only those. With one name, `grid` shows 20 weeks of it.
+   - Examples: `grid`, `ring dark`, `supp ring`, `grid black Japanese Study`, `list Reading, Exercise`.
+
+   Add the same widget more than once with different Parameters. Lock-screen widgets work too.
 
 The widget refreshes about every 15–60 minutes; iOS decides when. It updates whenever any of your devices syncs. **New private link** in the panel cuts off old copies of the script.
 

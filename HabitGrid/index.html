@@ -217,7 +217,70 @@ button.chip:hover { color: var(--tint); }
 .masthead-right > .year-nav { order: -2; }
 .tb-more > .wseg { order: -1; }
 .tb-more > .theme-tog { order: 10; }
-.masthead .tb-more-btn, .masthead .mob-label { display: none; }
+.masthead .tb-more-btn, .masthead .mob-label, .masthead .mob-only, .ph-label { display: none; }
+/* phone Today checklist */
+.tlist-head { display: flex; align-items: baseline; gap: 10px; margin: 4px 2px 8px; }
+.tlist-head b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.tlist-head span { color: var(--ink-3); font-size: 15px; }
+.tlist-bar { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; margin: 0 2px 14px; }
+.tlist-bar i { display: block; height: 100%; background: var(--tint); border-radius: 2px; transition: width .3s var(--ease); }
+.tlist-rows { display: grid; gap: 8px; }
+.trow {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; min-height: 64px;
+  padding: 10px 16px 10px 12px; border: 0; border-radius: 18px; background: var(--panel); color: var(--ink);
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+}
+.trow:active { transform: scale(.985); }
+.tchk {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 2px var(--c); color: #fff; font-size: 13px; font-weight: 700; transition: background .15s;
+}
+.trow.part .tchk { background: color-mix(in srgb, var(--c) 35%, transparent); color: var(--ink); }
+.trow.on .tchk { background: var(--c); }
+.tchk svg { width: 17px; height: 17px; }
+.tmid { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.tname { font-size: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trow.on .tname { color: var(--ink-2); }
+.tweek { display: flex; gap: 3px; }
+.tweek i { width: 11px; height: 11px; border-radius: 3px; background: var(--empty); }
+.tweek i.rest { background: radial-gradient(circle, var(--c) 0 1.6px, var(--empty) 2.2px); }
+.tweek i.now { box-shadow: 0 0 0 1.5px var(--ink-3); }
+.tside { flex: none; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tside.low { color: var(--danger); }
+.tlist-hint { color: var(--ink-3); font-size: 12px; text-align: center; margin: 14px 0 4px; }
+/* insights */
+.insights { display: grid; gap: 16px; }
+.ins-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.ins-tile, .ins-panel { background: var(--panel); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 16px; }
+.ins-tile .v { font-size: 32px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ins-tile .k { color: var(--ink-2); font-size: 13px; }
+.ins-tile .s { color: var(--ink-3); font-size: 12px; margin-top: 4px; }
+.ins-tile .v.up, .ins-d.up { color: #34c759; }
+.ins-tile .v.down, .ins-d.down { color: var(--danger); }
+.ins-ph { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 14px; }
+.ins-ph h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.ins-ph span { color: var(--ink-3); font-size: 12.5px; }
+.ins-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.ins-col { display: grid; grid-template-rows: auto 110px auto; justify-items: center; gap: 4px; outline: none; border-radius: 8px; padding: 2px 0; }
+.ins-col:hover, .ins-col:focus-visible { background: var(--fill); }
+.ins-val { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ins-track { width: 100%; max-width: 34px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--hairline); }
+.ins-track i { display: block; width: 100%; background: color-mix(in srgb, var(--tint) 55%, transparent); border-radius: 4px 4px 0 0; }
+.ins-col.hi .ins-track i { background: var(--tint); }
+.ins-col.hi .ins-val, .ins-col.lo .ins-val { color: var(--ink); font-weight: 600; }
+.ins-lab { font-size: 11.5px; color: var(--ink-2); }
+.ins-rows { display: grid; gap: 10px; }
+.ins-row { display: grid; grid-template-columns: minmax(110px, 200px) 1fr 44px 44px minmax(90px, auto); align-items: center; gap: 12px; font-size: 14px; }
+.ins-name { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins-name i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.ins-meter { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.ins-meter i { display: block; height: 100%; border-radius: 4px; }
+.ins-pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ins-d { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ins-sk { color: var(--ink-3); font-size: 12px; text-align: right; white-space: nowrap; }
+.ins-pair { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; }
+.ins-pair:last-child { margin-bottom: 0; }
 /* phone tab bar: fixed, see-through panel, no blur */
 .tabbar { display: none; }
 @media (max-width: 600px) {
@@ -290,6 +353,27 @@ button.chip:hover { color: var(--tint); }
   .tb-more .seg { display: flex; }
   .tb-more .seg button { flex: 1; }
   .masthead .mob-label { display: inline; font-size: 15px; }
+  .masthead .mob-only { display: inline-flex; }
+  .masthead .plusbtn { display: none; }
+  .dt-label { display: none; }
+  .ph-label { display: inline; }
+  /* Today strip: one row you swipe sideways */
+  #root .today-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; scroll-padding: 16px; scroll-snap-type: x proximity; }
+  #root .today-row::-webkit-scrollbar { display: none; }
+  #root .today-tile { flex: none; white-space: nowrap; scroll-snap-align: start; }
+  #root .today { margin-bottom: 12px; }
+  #root .today-head { margin-bottom: 8px; }
+  .ins-row { grid-template-columns: minmax(0, 1fr) 40px 38px; grid-template-areas: "n p d" "m m m" "s s s"; row-gap: 5px; column-gap: 8px; }
+  .ins-name { grid-area: n; } .ins-meter { grid-area: m; } .ins-pct { grid-area: p; } .ins-d { grid-area: d; text-align: right; } .ins-sk { grid-area: s; text-align: left; }
+  .ins-rows { gap: 16px; }
+  .ins-col { grid-template-rows: auto 90px auto; }
+  .ins-tiles { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+  .ins-tile { padding: 12px; }
+  .ins-tile .v { font-size: 26px; }
+  .ins-tile .k { font-size: 12px; }
+  .ins-tile .s { font-size: 11px; }
+  .ins-val { font-size: 10px; }
+  .ins-lab { font-size: 10.5px; }
   .print-cfg { padding: 16px; }
   .tpl-list { grid-template-columns: 1fr; }
   .tpl span { display: none; }
@@ -411,17 +495,13 @@ input.pdate { max-width: 220px; }
 .cards.managing .card { outline: 1.5px dashed var(--hairline-2); outline-offset: -1.5px; }
 
 /* multi-column layouts (compact / month / week views) */
-.cards.compact, .cards.month, .cards.week { display: grid; gap: 16px; align-items: start; }
-.cards.compact .card, .cards.month .card, .cards.week .card { margin: 0; padding: 12px; border-radius: 16px; }
-.cards.compact .card.editing, .cards.month .card.editing, .cards.week .card.editing { grid-column: 1 / -1; }
+.cards.compact, .cards.month { display: grid; gap: 16px; align-items: start; }
+.cards.compact .card, .cards.month .card { margin: 0; padding: 12px; border-radius: 16px; }
+.cards.compact .card.editing, .cards.month .card.editing { grid-column: 1 / -1; }
 .cards.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cards.compact .card { container-type: inline-size; }
 .cards.month { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cards.month .card.editing .grid-scroll { max-width: 360px; }
-.cards.week { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.cards.week .card-head { flex-direction: column; gap: 8px; }
-.cards.week .card-actions { justify-content: flex-start; }
-.cards.week .stats { gap: 12px; }
 /* wide screens: more columns rather than empty margins */
 @media (min-width: 1600px) {
   .cards.compact { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -475,7 +555,7 @@ input.pdate { max-width: 220px; }
   background-image: repeating-linear-gradient(135deg, rgba(120, 120, 128, .16) 0 2px, transparent 2px 5px) !important;
 }
 .cell { --dot-r: calc(var(--cell) * .13); }
-.size-month .cell, .size-week .cell { --dot-r: 3px; }
+.size-month .cell { --dot-r: 3px; }
 
 .target-seg { flex-wrap: wrap; justify-self: start; }
 .target-seg button { padding: 5px 10px; }
@@ -505,14 +585,6 @@ input.pdate { max-width: 220px; }
 .size-month .weeks { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .size-month .cell { width: 100%; }
 
-.grid-scroll.size-week { --cell: 36px; --gap: 5px; overflow: hidden; }
-.size-week .grid-inner { display: flex; width: 100%; }
-.size-week .daycol { width: 30px; grid-template-rows: repeat(7, var(--cell)); }
-.size-week .daycol span:first-child { display: none; }
-.size-week .months { display: none; }
-.size-week .plot { flex: 1; min-width: 0; }
-.size-week .weeks { grid-template-columns: minmax(0, 1fr); max-width: 170px; }
-.size-week .cell { width: 100%; }
 
 /* card footer */
 .card-foot {
@@ -818,7 +890,7 @@ input.pdate { max-width: 220px; }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var PALETTE = ["#f2545b","#f2994a","#e8c547","#4ade80","#2dd4bf","#38bdf8","#818cf8","#c084fc","#f472b6","#9aa4b0"];
 
-  var VIEWS = ["compact", "year", "month", "week"];
+  var VIEWS = ["compact", "year", "month", "insights"];
   var WEEK_OPTIONS = [8, 12, 20];
   var state = { section: "habit", sheets: [], printOpen: false, habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, arrangeOrder: null, arrangeFocus: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
   var memoryOnly = false;
@@ -1130,9 +1202,6 @@ input.pdate { max-width: 220px; }
     if (state.view === "year") {
       start = new Date(state.year, 0, 1);
       end = new Date(state.year, 11, 31);
-    } else if (state.view === "week") {
-      start = addDays(now, -now.getDay());      // Sunday of this week
-      end = addDays(start, 6);                   // Saturday of this week
     } else { // month: last ~5 weeks up to today
       end = now;
       start = addDays(end, -34);
@@ -1149,13 +1218,13 @@ input.pdate { max-width: 220px; }
     var daycol = document.createElement("div");
     daycol.className = "daycol";
     daycol.appendChild(document.createElement("span"));
-    var labels = state.view === "week" ? DAY_LABELS_FULL : DAY_LABELS;
+    var labels = DAY_LABELS;
     labels.forEach(function (l) { var e = document.createElement("span"); e.textContent = l; daycol.appendChild(e); });
     frag.appendChild(daycol);
 
     var plot = document.createElement("div");
     plot.className = "plot";
-    var colW = { year: 20, month: 29, week: 72 }[state.view] || 20;
+    var colW = 20;
     var months = document.createElement("div");
     months.className = "months";
     var compact = state.view === "compact";
@@ -1210,12 +1279,6 @@ input.pdate { max-width: 220px; }
         }
         cell.title = prettyDate(key) + " — " + (lvl ? (isSupp(h) ? lvl + " of " + doses(h) + (doses(h) === 1 ? " dose" : " doses") : lvl + "×") : rest ? "rest day (weekly target met)" : "nothing logged");
         cell.setAttribute("aria-label", h.name + ", " + cell.title);
-        if (state.view === "week") {
-          cell.className += " has-num";
-          var numSpan = document.createElement("span");
-          numSpan.textContent = String(day.getDate());
-          cell.appendChild(numSpan);
-        }
       }
       weeks.appendChild(cell);
     }
@@ -1242,6 +1305,10 @@ input.pdate { max-width: 220px; }
       wrap.appendChild(focusView());
     } else if (state.printOpen) {
       wrap.appendChild(printView());
+    } else if (todayMode() && active().length) {
+      wrap.appendChild(todayList());
+    } else if (state.view === "insights" && !state.reordering) {
+      wrap.appendChild(insightsView());
     } else {
       if (active().length && !state.reordering) wrap.appendChild(todayStrip());
       if (!active().length) {
@@ -1266,7 +1333,7 @@ input.pdate { max-width: 220px; }
           e.appendChild(b1);
         }
       }
-      var cards = el("div", "cards" + (state.reordering ? " arranging" : "") + (state.manage ? " managing" : "") + (state.view === "compact" ? " compact" : state.view === "week" ? " week" : state.view === "month" ? " month" : " year"));
+      var cards = el("div", "cards" + (state.reordering ? " arranging" : "") + (state.manage ? " managing" : "") + (state.view === "compact" ? " compact" : state.view === "month" ? " month" : " year"));
       var list = arrangedActive();
       list.forEach(function (h, i) {
         var c = habitCard(h);
@@ -1376,10 +1443,18 @@ input.pdate { max-width: 220px; }
     }
 
     var seg = el("div", "seg viewseg");
-    [["compact", "Compact"], ["year", "Year"], ["month", "Month"], ["week", "Week"]].forEach(function (v) {
-      var b = el("button", null, v[1]);
-      b.setAttribute("aria-pressed", state.view === v[0]);
-      b.onclick = function () { state.view = v[0]; scheduleSave(); render(); };
+    var tmode = todayMode();
+    var vlist = [["compact", "Compact", "Grid"], ["year", "Year"], ["month", "Month"], ["insights", "Insights", "Stats"]];
+    if (isPhone()) vlist.unshift(["today", "Today"]);
+    vlist.forEach(function (v) {
+      var b = el("button");
+      b.appendChild(el("span", v[2] ? "dt-label" : null, v[1]));
+      if (v[2]) b.appendChild(el("span", "ph-label", v[2]));
+      b.setAttribute("aria-pressed", v[0] === "today" ? tmode : !tmode && state.view === v[0]);
+      b.onclick = function () {
+        if (v[0] === "today") { state.today = true; render(); return; }
+        state.today = false; state.view = v[0]; scheduleSave(); render();
+      };
       seg.appendChild(b);
     });
     m.appendChild(seg);
@@ -1404,6 +1479,12 @@ input.pdate { max-width: 220px; }
       rb.onclick = function () { if (state.reordering) endReorder(true); else startReorder(); };
       more.appendChild(rb);
     }
+
+    var addm = el("button", "btn mob-only");
+    addm.type = "button"; addm.innerHTML = PLUS_ICON;
+    addm.appendChild(el("span", null, "Add a " + noun()));
+    addm.onclick = function () { more.classList.remove("open"); state.today = false; addHabit(); };
+    more.appendChild(addm);
 
     var prb = el("button", "btn ico");
     prb.type = "button"; prb.innerHTML = PRINT_ICON;
@@ -1476,6 +1557,230 @@ input.pdate { max-width: 220px; }
     return box;
   }
 
+  /* ---------- phone: Today checklist ---------- */
+  var _phoneMQ = window.matchMedia ? matchMedia("(max-width: 600px)") : null;
+  function isPhone() { return !!(_phoneMQ && _phoneMQ.matches); }
+  if (_phoneMQ && _phoneMQ.addEventListener) _phoneMQ.addEventListener("change", function () { if (state.ready) render(); });
+  function todayMode() { return isPhone() && !!state.today && !state.reordering; }
+
+  function todayList() {
+    var t = today(), now = new Date(), act = active();
+    var box = el("div", "tlist");
+    var done = act.filter(function (h) { return isDone(h, t); }).length;
+    var head = el("div", "tlist-head");
+    head.appendChild(el("b", null, "今日"));
+    head.appendChild(el("span", null, done + " of " + act.length + (done === act.length ? " · all done" : "")));
+    box.appendChild(head);
+    var bar = el("div", "tlist-bar");
+    var fill = el("i"); fill.style.width = (act.length ? done / act.length * 100 : 0) + "%";
+    bar.appendChild(fill);
+    bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", done); bar.setAttribute("aria-valuemax", act.length);
+    box.appendChild(bar);
+
+    var list = el("div", "tlist-rows");
+    act.forEach(function (h) {
+      var n = h.log[t] || 0, ok = isDone(h, t), wc = weekCounts(h), st = streakFor(h);
+      var row = el("button", "trow" + (ok ? " on" : n ? " part" : ""));
+      row.type = "button"; row.dataset.id = h.id;
+      row.style.setProperty("--c", h.color);
+      var chk = el("span", "tchk");
+      chk.innerHTML = ok ? TICK_ICON : n ? String(n) : "";
+      row.appendChild(chk);
+      var mid = el("span", "tmid");
+      mid.appendChild(el("span", "tname", h.name));
+      var week = el("span", "tweek");
+      for (var i = 6; i >= 0; i--) {
+        var k = iso(addDays(now, -i)), ds = dayState(h, k, wc), q = el("i");
+        if (ds === "rest") q.className = "rest";
+        else if (ds && ds !== "pre") q.style.background = cellColor(h, ds);
+        if (i === 0) q.classList.add("now");
+        week.appendChild(q);
+      }
+      mid.appendChild(week);
+      row.appendChild(mid);
+      var si = stockInfo(h), side;
+      if (si && si.low) side = si.days + "d left";
+      else if (isSupp(h) && doses(h) > 1) side = n + "/" + doses(h);
+      else if (st.unit === "wk") side = st.thisWeek + "/" + st.need + " this wk";
+      else side = st.current ? st.current + " day" + (st.current === 1 ? "" : "s") : "";
+      if (!isSupp(h) && n > 1) side = "×" + n + (side ? " · " + side : "");
+      var sd = el("span", "tside" + (si && si.low ? " low" : ""), side);
+      row.appendChild(sd);
+      row.setAttribute("aria-label", h.name + ", today: " + (n ? lvlText(h, n) : "not done") + (side ? ", " + side : ""));
+      stepper(row, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    box.appendChild(el("p", "tlist-hint", "Tap to log · tap again to stack · hold to step back"));
+    return box;
+  }
+
+  /* ---------- insights ---------- */
+  // rate of one habit over [a, b] (ISO keys, inclusive): daily → days done / days tracked,
+  // weekly target → logged days / days the target asked for (capped at 100%).
+  function rateIn(h, a, b) {
+    if (h.start > a) a = h.start;
+    if (a > b) return null;
+    var days = Math.round((parseISO(b) - parseISO(a)) / 86400000) + 1, done = 0;
+    for (var k in h.log) if (k >= a && k <= b && isDone(h, k)) done++;
+    var need = isWeekly(h) ? perWeek(h) * days / 7 : days;
+    return { done: done, need: need, r: Math.min(1, need ? done / need : 0) };
+  }
+  function pooled(list, a, b) {
+    var d = 0, n = 0;
+    list.forEach(function (h) { var x = rateIn(h, a, b); if (x) { d += Math.min(x.done, x.need); n += x.need; } });
+    return n ? d / n : null;
+  }
+  function pctTxt(r) { return r == null ? "–" : Math.round(r * 100) + "%"; }
+
+  function insightsView() {
+    var act = active(), now = new Date();
+    var box = el("div", "insights");
+    if (!act.length) return box;
+    var y = iso(addDays(now, -1));          // today is still in progress
+    var a30 = iso(addDays(now, -30)), p30a = iso(addDays(now, -60)), p30b = iso(addDays(now, -31));
+    var a90 = iso(addDays(now, -90));
+
+    // headline tiles
+    var r30 = pooled(act, a30, y), rp = pooled(act, p30a, p30b);
+    var daily = act.filter(function (h) { return !isWeekly(h); });
+    var perfect = 0, tracked = 0;
+    for (var i = 1; i <= 30; i++) {
+      var k = iso(addDays(now, -i)), live = daily.filter(function (h) { return h.start <= k; });
+      if (!live.length) continue;
+      tracked++;
+      if (live.every(function (h) { return isDone(h, k); })) perfect++;
+    }
+    var best = act.map(function (h) { return { h: h, s: streakFor(h) }; }).sort(function (p, q) { return q.s.current - p.s.current; })[0];
+    var tiles = el("div", "ins-tiles");
+    function tile(v, k, sub, cls) {
+      var t = el("div", "ins-tile");
+      t.appendChild(el("div", "v" + (cls ? " " + cls : ""), v));
+      t.appendChild(el("div", "k", k));
+      if (sub) t.appendChild(el("div", "s", sub));
+      tiles.appendChild(t);
+    }
+    var delta = r30 != null && rp != null ? Math.round((r30 - rp) * 100) : null;
+    tile(pctTxt(r30), "done, last 30 days", delta == null ? "" : (delta >= 0 ? "▲ " : "▼ ") + Math.abs(delta) + " pts vs before", delta == null ? "" : delta >= 0 ? "up" : "down");
+    if (daily.length > 1) tile(String(perfect), "perfect days", "all daily ones done, of " + tracked);
+    if (best && best.s.current) tile(String(best.s.current), (best.s.unit === "wk" ? "week" : "day") + " streak", best.h.name);
+    box.appendChild(tiles);
+
+    function panel(title, sub) {
+      var p = el("section", "ins-panel");
+      var hd = el("div", "ins-ph");
+      hd.appendChild(el("h3", null, title));
+      if (sub) hd.appendChild(el("span", null, sub));
+      p.appendChild(hd);
+      box.appendChild(p);
+      return p;
+    }
+    function bars(p, data, hiMax, hiMin) {
+      var g = el("div", "ins-bars");
+      g.style.setProperty("--n", data.length);
+      var mx = 0, mn = 2;
+      data.forEach(function (d) { if (d.r != null) { mx = Math.max(mx, d.r); mn = Math.min(mn, d.r); } });
+      data.forEach(function (d) {
+        var c = el("div", "ins-col");
+        c.title = d.tip;
+        c.setAttribute("aria-label", d.tip);
+        c.tabIndex = 0;
+        var v = el("span", "ins-val", d.r == null ? "" : pctTxt(d.r));
+        var track = el("div", "ins-track");
+        var b = el("i");
+        b.style.height = (d.r == null ? 0 : Math.max(2, d.r * 100)) + "%";
+        if (d.r != null && ((hiMax && d.r === mx) || (hiMin && d.r === mn && mn !== mx))) c.classList.add(d.r === mx ? "hi" : "lo");
+        track.appendChild(b);
+        c.appendChild(v); c.appendChild(track);
+        c.appendChild(el("span", "ins-lab", d.lab));
+        g.appendChild(c);
+      });
+      p.appendChild(g);
+    }
+
+    // weekdays (daily ones only: a weekly target has no "right" day)
+    if (daily.length) {
+      var wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
+      for (var j = 1; j <= 84; j++) {
+        var dd = addDays(now, -j), kk = iso(dd);
+        daily.forEach(function (h) { if (h.start <= kk) { wn[dd.getDay()]++; if (isDone(h, kk)) wd[dd.getDay()]++; } });
+      }
+      var order = [1, 2, 3, 4, 5, 6, 0], names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      var data = order.map(function (x) { return { lab: names[x], r: wn[x] ? wd[x] / wn[x] : null, tip: names[x] + ": " + (wn[x] ? wd[x] + " of " + wn[x] + " done" : "no data") }; });
+      var ok = data.filter(function (d) { return d.r != null; });
+      var hi = ok.slice().sort(function (p, q) { return q.r - p.r; })[0], lo = ok.slice().sort(function (p, q) { return p.r - q.r; })[0];
+      var wp = panel("By weekday", "last 12 weeks" + (hi && lo && hi !== lo ? " · strongest " + hi.lab + ", weakest " + lo.lab : ""));
+      bars(wp, data, true, true);
+    }
+
+    // months
+    var md = [];
+    for (var m = 11; m >= 0; m--) {
+      var ms = new Date(now.getFullYear(), now.getMonth() - m, 1), me = new Date(now.getFullYear(), now.getMonth() - m + 1, 0);
+      var bEnd = m === 0 ? y : iso(me), r = bEnd >= iso(ms) ? pooled(act, iso(ms), bEnd) : null;
+      md.push({ lab: MONTHS[ms.getMonth()], r: r, tip: MONTHS[ms.getMonth()] + " " + ms.getFullYear() + ": " + (r == null ? "not tracked yet" : pctTxt(r) + " done" + (m === 0 ? " so far" : "")) });
+    }
+    while (md.length > 3 && md[0].r == null) md.shift();
+    bars(panel("By month", "share of the target met"), md, false, false);
+
+    // per habit
+    var hp = panel("Each " + noun(), "last 30 days, change vs the 30 before");
+    var rows = act.map(function (h) {
+      var a = rateIn(h, a30, y), b = rateIn(h, p30a, p30b);
+      return { h: h, r: a ? a.r : null, d: a && b ? Math.round((a.r - b.r) * 100) : null, s: streakFor(h) };
+    }).sort(function (p, q) { return (q.r || 0) - (p.r || 0); });
+    var tb = el("div", "ins-rows");
+    rows.forEach(function (x) {
+      var rw = el("div", "ins-row");
+      var nm = el("span", "ins-name");
+      var sw = el("i"); sw.style.background = x.h.color; nm.appendChild(sw);
+      nm.appendChild(document.createTextNode(x.h.name));
+      rw.appendChild(nm);
+      var meter = el("span", "ins-meter"), mf = el("i");
+      mf.style.width = (x.r || 0) * 100 + "%"; mf.style.background = x.h.color;
+      meter.appendChild(mf); rw.appendChild(meter);
+      rw.appendChild(el("span", "ins-pct", pctTxt(x.r)));
+      rw.appendChild(el("span", "ins-d " + (x.d == null || x.d === 0 ? "" : x.d > 0 ? "up" : "down"), x.d == null ? "" : x.d === 0 ? "±0" : (x.d > 0 ? "▲" : "▼") + Math.abs(x.d)));
+      rw.appendChild(el("span", "ins-sk", x.s.current + (x.s.unit === "wk" ? " wk" : " day") + " streak · best " + x.s.best));
+      tb.appendChild(rw);
+    });
+    hp.appendChild(tb);
+
+    // pairs that get skipped on the same days
+    if (daily.length > 1) {
+      var miss = {};
+      daily.forEach(function (h) {
+        var set = {};
+        for (var q = 1; q <= 90; q++) { var kq = iso(addDays(now, -q)); if (h.start <= kq && !isDone(h, kq)) set[kq] = 1; }
+        miss[h.id] = set;
+      });
+      var pairs = [];
+      for (var x1 = 0; x1 < daily.length; x1++) for (var x2 = x1 + 1; x2 < daily.length; x2++) {
+        var A = miss[daily[x1].id], B = miss[daily[x2].id], both = 0, either = 0;
+        var keys = Object.assign({}, A, B);
+        for (var kz in keys) { either++; if (A[kz] && B[kz]) both++; }
+        if (both >= 5 && both / either >= 0.5) pairs.push({ a: daily[x1], b: daily[x2], both: both, j: both / either,
+          na: Object.keys(A).length, nb: Object.keys(B).length });
+      }
+      pairs.sort(function (p, q) { return q.j - p.j; });
+      if (pairs.length) {
+        var sp = panel("Skipped together", "last 90 days");
+        pairs.slice(0, 3).forEach(function (pr) {
+          var lead = pr.na <= pr.nb ? pr.a : pr.b, other = lead === pr.a ? pr.b : pr.a, nl = Math.min(pr.na, pr.nb);
+          sp.appendChild(el("p", "ins-pair", "When you skip " + lead.name + ", you also skip " + other.name + " " + pr.both + " of " + nl + " times."));
+        });
+      }
+    }
+
+    // supplements running low
+    var low = act.filter(function (h) { var si = stockInfo(h); return si && si.low; });
+    if (low.length) {
+      var lp = panel("Running low");
+      low.forEach(function (h) { lp.appendChild(el("p", "ins-pair", h.name + ": " + stockInfo(h).left + " left, about " + stockInfo(h).days + " days")); });
+    }
+    return box;
+  }
+
   /* ---------- reorder ---------- */
   // Reorder only touches active habits; archived ones keep their slots.
   function applyActiveOrder(order) {
@@ -1485,6 +1790,8 @@ input.pdate { max-width: 220px; }
   /* ---------- reorder: cards jiggle in place; drag them, then ✓ keeps the order or ✕ cancels ---------- */
   // Nothing is saved while arranging: the pending order lives in state.arrangeOrder until ✓.
   function startReorder() {
+    state.today = false;
+    if (state.view === "insights") { state.view = "compact"; state.backToInsights = true; }
     state.reordering = true; state.arrangeOrder = active().map(function (h) { return h.id; });
     state.editing = null;
     var m = document.getElementById("tbMore"); if (m) m.classList.remove("open");
@@ -1493,6 +1800,7 @@ input.pdate { max-width: 220px; }
   function endReorder(keep) {
     var ids = state.arrangeOrder;
     state.reordering = false; state.arrangeOrder = null; state.arrangeFocus = null;
+    if (state.backToInsights) { state.view = "insights"; state.backToInsights = false; }
     if (keep && ids) {
       var cur = active(), byId = {};
       cur.forEach(function (h) { byId[h.id] = h; });
@@ -1654,7 +1962,7 @@ input.pdate { max-width: 220px; }
     var sq = el("span", "sq"); sq.style.background = h.color;
     var txt = el("div");
     txt.appendChild(el("h2", null, h.name));
-    if (h.note && state.view !== "week") txt.appendChild(el("p", null, h.note));
+    if (h.note) txt.appendChild(el("p", null, h.note));
     if (dense) { txt.title = h.name + (h.note ? " — " + h.note : ""); }
     title.appendChild(sq); title.appendChild(txt);
     head.appendChild(title);
@@ -1707,12 +2015,10 @@ input.pdate { max-width: 220px; }
     var sk = st.unit === "wk" ? "wk streak" : "day streak";
     var defs = compact
       ? [[st.current, sk], [st.best, "longest"], [windowCount(h), "last " + state.weeks + " wks"]]
-      : state.view === "week"
-      ? [[st.current, sk], [windowCount(h), "this week"]]
       : state.view === "month"
       ? [[st.current, sk], [st.best, "longest"], [windowCount(h), "last 5 wks"]]
       : [[st.current, sk], [st.best, "longest"], [c.year, "days in " + state.year], [c.all, "all time"]];
-    if (st.unit === "wk" && state.view !== "week") defs.splice(1, 0, [st.thisWeek + "/" + st.need, "this week"]);
+    if (st.unit === "wk") defs.splice(1, 0, [st.thisWeek + "/" + st.need, "this week"]);
     var stk = stockInfo(h);
     if (stk) defs.push([stk.left, "left · ~" + stk.days + "d", stk.low]);
     var stats = el("div", "stats");
@@ -4532,7 +4838,7 @@ input.pdate { max-width: 220px; }
   }
 
   /* home-screen widget (Scriptable): a small read-only summary at widgets/{random key}, rewritten on every sync */
-  var WIDGET_DAYS = 35;
+  var WIDGET_DAYS = 140;   // 20 weeks: enough for the widget's grid layout
   function widgetFeed() {
     var t = today(), now = new Date();
     function pack(list) {
@@ -4589,7 +4895,7 @@ input.pdate { max-width: 220px; }
     ["Install Scriptable from the App Store.",
      "Tap Copy widget script below, open Scriptable, tap +, paste, and name it HabitGrid.",
      "On the home screen, long-press › Edit Home Screen › + › Scriptable. Pick a size, then tap the widget and choose the HabitGrid script.",
-     "Optional: set its Parameter to supp to show supplements instead."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+     "Optional: type words into its Parameter to change it. Layout: list, grid or ring. Theme: light, dark or black (it follows the phone otherwise). supp shows supplements. Any habit names, comma-separated, show only those. For example: grid dark Reading, Exercise"].forEach(function (t) { ol.appendChild(el("li", null, t)); });
     ws.appendChild(ol);
     var row = el("div", "acct-row");
     var cp = el("button", "btn primary", widgetSrc ? "Copy widget script" : "Loading…"); cp.type = "button"; cp.disabled = !widgetSrc;
@@ -4717,6 +5023,7 @@ input.pdate { max-width: 220px; }
       document.documentElement.classList.add("demo");
       state.habits = dd.habits; state.targets = dd.targets; state.sessions = dd.sessions;
       state.ready = true;
+      state.today = isPhone();
       resetUndoBase();
       timerInit();
       render();
@@ -4740,6 +5047,7 @@ input.pdate { max-width: 220px; }
       if (!memoryOnly) save();
     }
     state.ready = true;
+    state.today = isPhone();
     resetUndoBase();
     timerInit();
     backupInit();
