@@ -1446,6 +1446,9 @@ input.pdate { max-width: 220px; }
     var root = document.getElementById("root");
     var oldBody = root.querySelector(".drawer-body");
     var keepScroll = oldBody ? oldBody.scrollTop : 0;
+    // which side panel was open, so it keeps its scroll position when the page is rebuilt
+    var oldPanel = oldBody && oldBody.closest(".drawer");
+    var wasSet = !!(oldPanel && oldPanel.classList.contains("set-drawer")), wasAcct = !!(oldPanel && oldPanel.classList.contains("acct-drawer"));
     root.innerHTML = "";
     var wrap = el("div", "wrap");
     wrap.appendChild(masthead());
@@ -1517,14 +1520,12 @@ input.pdate { max-width: 220px; }
       state.drawerEnter = false;
     }
     if (state.setOpen) {
-      var so = root.querySelector(".set-drawer .drawer-body");
       root.appendChild(settingsDrawer());
-      if (so) { var sn = root.querySelector(".set-drawer .drawer-body"); if (sn) sn.scrollTop = keepScroll; }
+      if (wasSet) { var sn = root.querySelector(".set-drawer .drawer-body"); if (sn) sn.scrollTop = keepScroll; }
     }
     if (state.acctOpen && cloudOn()) {
-      var ob = root.querySelector(".acct-drawer .drawer-body"), had = !!ob;
       root.appendChild(acctDrawer());
-      if (had) { var nb2 = root.querySelector(".acct-drawer .drawer-body"); if (nb2) nb2.scrollTop = keepScroll; }
+      if (wasAcct) { var nb2 = root.querySelector(".acct-drawer .drawer-body"); if (nb2) nb2.scrollTop = keepScroll; }
     }
   }
 
