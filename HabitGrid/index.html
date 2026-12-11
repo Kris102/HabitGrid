@@ -116,6 +116,11 @@ html, body { margin: 0; padding: 0; background: var(--canvas); }
 .wrap { max-width: min(2560px, 100%); margin: 0 auto; }
 /* a solid strip under the status bar, so content scrolling up there is hidden, not blurred */
 #root::before { content: ""; position: fixed; z-index: 45; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--canvas); pointer-events: none; }
+/* home-screen app: iOS blurs a band a little below the status bar, so the page starts under it */
+@media (display-mode: standalone) and (max-width: 600px) {
+  #root { padding-top: calc(env(safe-area-inset-top) + 40px); }
+  #root::before { height: calc(env(safe-area-inset-top) + 28px); }
+}
 button, input, textarea, select { font-family: var(--font); }
 button { font-size: 15px; cursor: pointer; }
 .note, .hint, .meta { font-size: 13px; }
@@ -636,15 +641,21 @@ input.pdate { max-width: 220px; }
 :root[data-glow] .card[style*="--c"] .icon-btn { color: color-mix(in srgb, var(--c) 40%, #fff); }
 .glow-pill {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; margin-top: 12px;
-  border: 0; border-radius: 999px; font: 600 16px var(--font); cursor: pointer;
-  background: color-mix(in srgb, var(--c) 14%, #c7c7cf); color: #111;
+  border: 0; border-radius: 999px; font: 700 16px var(--font); cursor: pointer;
+  /* not done: a quiet pill in the card's colour with a faint tick */
+  background: color-mix(in srgb, var(--c) 12%, rgba(120, 120, 128, .2)); color: color-mix(in srgb, var(--c) 25%, rgba(150, 150, 160, .75));
   -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; touch-action: manipulation;
-  transition: transform .15s var(--ease), background-color .2s var(--ease);
+  transition: transform .15s var(--ease), background-color .2s var(--ease), box-shadow .2s var(--ease), color .2s var(--ease);
 }
-.glow-pill.part, .glow-pill.on { background: color-mix(in srgb, var(--c) 34%, #18181a); color: #fff; }
-.glow-pill svg { width: 20px; height: 20px; padding: 3px; box-sizing: border-box; border-radius: 50%; background: #fff; color: color-mix(in srgb, var(--c) 40%, #18181a); stroke-width: 3.4; }
+.glow-pill svg { width: 24px; height: 24px; stroke-width: 3; }
 .glow-pill span { font-variant-numeric: tabular-nums; }
-.glow-pill:not(.part):not(.on) svg { background: transparent; color: #111; box-shadow: inset 0 0 0 2px #111; }
+/* some doses in: half-strength */
+.glow-pill.part { background: color-mix(in srgb, var(--c) 45%, #1a1a1c); color: color-mix(in srgb, var(--c) 30%, #fff); }
+/* done: filled with the habit colour, a lighter rim, and the tick in the card's dark shade */
+.glow-pill.on {
+  background: var(--c); color: color-mix(in srgb, var(--c) 22%, #0a0a0b);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 50%, #fff);
+}
 .glow-pill:active { transform: scale(.97); }
 /* phone Today rows and the Today strip */
 :root[data-glow] .trow { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 12%, #0a0a0b), color-mix(in srgb, var(--c) 28%, #0a0a0b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); --empty: color-mix(in srgb, var(--c) 20%, #38383c); --ink-3: color-mix(in srgb, var(--c) 30%, rgba(235,235,245,.6)); }
@@ -679,14 +690,8 @@ input.pdate { max-width: 220px; }
   #root .phone-card .size-month .cell { height: var(--cell); }
   #root .phone-card .glow-pill { height: 40px; margin-top: 10px; font-size: 15px; }
 }
-/* a supplement's pill turns indigo once today's doses are in, like its tick */
-#root .glow-pill.supp.on { background: #5552DB; color: #fff; }
-#root .glow-pill.supp.on svg { background: #DCDCFF; color: #5552DB; box-shadow: none; }
-/* the pill outside Glow mode */
-:root:not([data-glow]) .glow-pill { background: var(--fill-2); color: var(--ink); }
-:root:not([data-glow]) .glow-pill.part, :root:not([data-glow]) .glow-pill.on { background: color-mix(in srgb, var(--c) 30%, var(--panel)); color: var(--ink); }
-:root:not([data-glow]) .glow-pill svg { color: color-mix(in srgb, var(--c) 70%, #000); }
-:root:not([data-glow]) .glow-pill:not(.part):not(.on) svg { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+/* supplements: indigo once today's doses are in, like their tick */
+#root .glow-pill.supp.on { --c: #5552DB; }
 /* card details switched off in Settings */
 :root[data-hide-months] .card .months { display: none; }
 :root[data-hide-days] .card .daycol { display: none; }
@@ -2161,10 +2166,10 @@ input.pdate { max-width: 220px; }
     if (glowPill) {
       // glow: a wide pill under the grid instead of the small header button
       logBtn.className = "glow-pill" + (isSupp(h) ? " supp" : "") + (isDone(h, t) ? " on" : lv ? " part" : "");
-      logBtn.innerHTML = "";
-      if (lv) { logBtn.insertAdjacentHTML("beforeend", TICK_ICON); logBtn.appendChild(el("span", null, (isSupp(h) ? lv + "/" + doses(h) : lv > 1 ? "× " + lv : ""))); }
-      else logBtn.appendChild(el("span", null, isSupp(h) ? "Take" : "Check in"));
-      if (isSupp(h) && !lv) { logBtn.innerHTML = ""; logBtn.insertAdjacentHTML("beforeend", TICK_ICON); }
+      // just a tick: it fills with the card's colour once today is done; a count shows when stacked
+      logBtn.innerHTML = TICK_ICON;
+      var cnt = isSupp(h) ? (doses(h) > 1 && lv ? lv + "/" + doses(h) : "") : (lv > 1 ? "× " + lv : "");
+      if (cnt) logBtn.appendChild(el("span", null, cnt));
       logBtn.setAttribute("aria-label", (lv ? "Logged " + lvlText(h, lv) : "Not logged yet") + " today: " + h.name);
     }
     stepper(logBtn, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
