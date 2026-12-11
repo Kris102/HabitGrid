@@ -268,52 +268,106 @@ function weekGrid(parent, it, weeks, size, gap) {
   }
   return g;
 }
-function gridTile(parent, it, weeks, size, gap, big) {
+// The largest squares that fit a box W wide and H tall (7 rows), and how many weeks then fit across.
+function fitGrid(W, H, maxWeeks) {
+  const r = 0.22;                                 // gap as a share of a square
+  let s = H / (7 + 6 * r), g = s * r;
+  const weeks = Math.max(1, Math.min(maxWeeks, Math.floor((W + g) / (s + g))));
+  s = Math.min(s, W / (weeks + (weeks - 1) * r));  // grow to fill the width if the height allows
+  s = Math.floor(s * 10) / 10; g = Math.round(s * r * 10) / 10;
+  return { s: s, g: g, weeks: weeks };
+}
+const MAX_WEEKS = 20;   // the feed holds 140 days
+const TILE_HEAD = 18;   // name row + its gap
+// one habit's tile, exactly W wide and H tall, its grid centred
+function gridTile(parent, it, W, H) {
+  const f = fitGrid(W, H - TILE_HEAD, MAX_WEEKS), big = f.s >= 14;
   const t = parent.addStack();
   t.layoutVertically();
+  t.size = new Size(W, H);
   const h = t.addStack();
   h.layoutHorizontally();
   h.centerAlignContent();
+  h.size = new Size(W, 14);
   dot(h, it, big ? 9 : 8);
   h.addSpacer(5);
   const n = h.addText(it.n);
   n.font = Font.semiboldSystemFont(big ? 13 : 11); n.textColor = C.ink; n.lineLimit = 1;
   h.addSpacer();
-  const s = h.addText(streakText(it, false));
-  s.font = Font.semiboldSystemFont(big ? 12 : 10); s.textColor = it.low ? C.red : C.ink2;
-  t.addSpacer(big ? 6 : 4);
-  weekGrid(t, it, weeks, size, gap);
+  h.addSpacer(4);
+  const st = h.addText(streakText(it, false));
+  st.font = Font.semiboldSystemFont(big ? 12 : 10); st.textColor = it.low ? C.red : C.ink2;
+  t.addSpacer(TILE_HEAD - 14);
+  const row = t.addStack();
+  row.layoutHorizontally();
+  row.size = new Size(W, 0);
+  row.addSpacer();
+  weekGrid(row, it, f.weeks, f.s, f.g);
+  row.addSpacer();
+  t.addSpacer();
   return t;
 }
+// large widget with one habit: a row of number boxes under the grid
+function statBoxes(w, it, W) {
+  const hit = ch => { const n = +ch; return n > 0 && (it.m > 4 ? n >= it.m : true); };
+  const tail = k => it.d.slice(-k).split("").filter(hit).length;
+  const boxes = [[String(it.s), it.u === "wk" ? "wk streak" : "day streak"], [tail(7) + "/7", "last 7 days"], [tail(30) + "/30", "last 30 days"], [String(tail(it.d.length)), "in 20 weeks"]];
+  const row = w.addStack();
+  row.layoutHorizontally();
+  const gap = 8, bw = (W - gap * (boxes.length - 1)) / boxes.length;
+  boxes.forEach((b, i) => {
+    if (i) row.addSpacer(gap);
+    const x = row.addStack();
+    x.layoutVertically();
+    x.size = new Size(bw, 58);
+    x.cornerRadius = 12;
+    x.backgroundColor = C.empty;
+    x.setPadding(8, 10, 8, 10);
+    const v = x.addText(b[0]);
+    v.font = Font.boldRoundedSystemFont(20); v.textColor = i ? C.ink : new Color(it.c); v.lineLimit = 1;
+    x.addSpacer();
+    const k = x.addText(b[1]);
+    k.font = Font.systemFont(10); k.textColor = C.ink2; k.lineLimit = 1;
+  });
+}
+
+// Home-screen widget sizes in points, by screen width (Apple's table); the largest that fits this phone
+const WSIZES = [[430, 170, 364, 382], [414, 169, 360, 379], [390, 158, 338, 354], [375, 155, 329, 345], [320, 141, 292, 311]];
+function widgetBox() {
+  let sw = 430;
+  try { if (typeof Device !== "undefined") sw = Math.min(Device.screenSize().width, Device.screenSize().height); } catch (e) {}
+  const z = WSIZES.find(x => sw >= x[0]) || WSIZES[WSIZES.length - 1];
+  // content box inside the padding (14 left/right, 14 top, 12 bottom)
+  return { small: [z[1] - 28, z[1] - 26], medium: [z[2] - 28, z[1] - 26], large: [z[2] - 28, z[3] - 26] };
+}
+const BOX = widgetBox();
+const HEAD_H = 28;   // the HabitGrid header + spacer above the tiles
 function buildGrid(w, data, family) {
-  const items = data.items;
-  if (family === "small") {
-    gridTile(w, items[0], 9, 10.5, 2.4, false);
-    w.addSpacer();
-    return;
-  }
+  const items = data.items, box = BOX[family] || BOX.medium, W = box[0];
+  if (family === "small") { gridTile(w, items[0], W, box[1]); return; }
   header(w, data, false);
   w.addSpacer(8);
-  if (family === "medium") {
-    if (items.length === 1) { gridTile(w, items[0], 20, 11, 2.6, true); w.addSpacer(); return; }
-    const row = w.addStack();
-    row.layoutHorizontally();
-    gridTile(row, items[0], 10, 10.5, 2.3, false);
-    row.addSpacer();
-    gridTile(row, items[1], 10, 10.5, 2.3, false);
+  const H = box[1] - HEAD_H, colGap = 14;
+  if (items.length === 1) {
+    if (family !== "large") { gridTile(w, items[0], W, H); w.addSpacer(); return; }
+    gridTile(w, items[0], W, 200);
     w.addSpacer();
+    statBoxes(w, items[0], W);
     return;
   }
-  // large: one big, or a 2 × 2 / 2 × 3 board
-  if (items.length === 1) { gridTile(w, items[0], 20, 13, 2.8, true); w.addSpacer(); return; }
-  const many = items.length > 4, n = Math.min(items.length, many ? 6 : 4);
-  for (let i = 0; i < n; i += 2) {
-    if (i) w.addSpacer(many ? 10 : 14);
+  const cols = 2, tileW = (W - colGap) / cols;
+  const rows = family === "medium" ? 1 : items.length > 4 ? 3 : 2;
+  const rowGap = rows === 3 ? 8 : 12;
+  const tileH = (H - (rows - 1) * rowGap) / rows;
+  for (let r = 0; r < rows; r++) {
+    const a = items[r * 2], b = items[r * 2 + 1];
+    if (!a) break;
+    if (r) w.addSpacer(rowGap);
     const row = w.addStack();
     row.layoutHorizontally();
-    gridTile(row, items[i], 10, many ? 9 : 10.5, many ? 2.2 : 2.4, false);
-    row.addSpacer();
-    if (items[i + 1]) gridTile(row, items[i + 1], 10, many ? 9 : 10.5, many ? 2.2 : 2.4, false);
+    gridTile(row, a, tileW, tileH);
+    row.addSpacer(colGap);
+    if (b) gridTile(row, b, tileW, tileH);
   }
   w.addSpacer();
 }
