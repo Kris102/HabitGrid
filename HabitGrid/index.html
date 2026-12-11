@@ -311,6 +311,8 @@ button.chip:hover { color: var(--tint); }
   .tab-dot[data-st="out"] { display: none; }
   /* those places now live in the tab bar */
   .brand > .fbtn { display: none; }
+  /* sheets stay clear of the tab bar, which floats above them */
+  #root .drawer-body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
@@ -610,23 +612,79 @@ input.pdate { max-width: 220px; }
 .glow-sw input:checked + .glow-track::after { transform: translateX(18px); }
 .glow-sw input:focus-visible + .glow-track { outline: var(--focus-ring); outline-offset: 2px; }
 
-/* tinted cards */
+/* tinted cards: flat deep colour, a crisp hairline edge, no blur or outer glow */
+:root[data-glow] { --canvas: #000; }
 :root[data-glow] .card[style*="--c"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, #050505), color-mix(in srgb, var(--c) 14%, #050505));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent), 0 8px 28px -12px color-mix(in srgb, var(--c) 55%, transparent);
-  --empty: color-mix(in srgb, var(--c) 14%, rgba(255,255,255,.05));
-  --hairline: color-mix(in srgb, var(--c) 28%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 27%, #0c0c0e), color-mix(in srgb, var(--c) 19%, #0c0c0e));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent);
+  --empty: color-mix(in srgb, var(--c) 16%, #1d1d20);
+  --hairline: color-mix(in srgb, var(--c) 24%, transparent);
+  --ink-3: color-mix(in srgb, var(--c) 30%, rgba(235,235,245,.6));
+  border-radius: 24px;
 }
+:root[data-glow] .cards.compact .card[style*="--c"], :root[data-glow] .cards.month .card[style*="--c"] { padding: 14px 14px 12px; }
 :root[data-glow] .card[style*="--c"] .card-title h2 { color: #fff; }
-:root[data-glow] .card[style*="--c"] .cell.lit { box-shadow: 0 0 7px -1px color-mix(in srgb, var(--c) 70%, transparent); }
-:root[data-glow] .card[style*="--c"] .cell.lit.today-cell { box-shadow: inset 0 0 0 2px #fff, 0 0 7px -1px color-mix(in srgb, var(--c) 70%, transparent); }
-:root[data-glow] .card[style*="--c"] .card-actions .btn { background: color-mix(in srgb, var(--c) 34%, transparent); color: #fff; border-radius: 999px; }
-:root[data-glow] .card[style*="--c"] .card-actions .btn:hover { background: color-mix(in srgb, var(--c) 48%, transparent); }
-:root[data-glow] .card[style*="--c"] .card-title .sq { box-shadow: 0 0 8px var(--c); }
+:root[data-glow] .card[style*="--c"] .cell { border-radius: 4px; }
+:root[data-glow] .card[style*="--c"] .cell.today-cell { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 45%, #fff); }
+:root[data-glow] .card[style*="--c"] .card-foot { border-top: 0; padding-top: 0; margin-top: 10px; }
+:root[data-glow] .card[style*="--c"] .card-actions .btn { background: color-mix(in srgb, var(--c) 30%, #1c1c1e); color: #fff; border-radius: 999px; }
+:root[data-glow] .card[style*="--c"] .icon-btn { color: color-mix(in srgb, var(--c) 40%, #fff); }
+.glow-pill {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; margin-top: 12px;
+  border: 0; border-radius: 999px; font: 600 16px var(--font); cursor: pointer;
+  background: color-mix(in srgb, var(--c) 14%, #c7c7cf); color: #111;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; touch-action: manipulation;
+  transition: transform .15s var(--ease), background-color .2s var(--ease);
+}
+.glow-pill.part, .glow-pill.on { background: color-mix(in srgb, var(--c) 34%, #18181a); color: #fff; }
+.glow-pill svg { width: 20px; height: 20px; padding: 3px; box-sizing: border-box; border-radius: 50%; background: #fff; color: color-mix(in srgb, var(--c) 40%, #18181a); stroke-width: 3.4; }
+.glow-pill span { font-variant-numeric: tabular-nums; }
+.glow-pill:not(.part):not(.on) svg { background: transparent; color: #111; box-shadow: inset 0 0 0 2px #111; }
+.glow-pill:active { transform: scale(.97); }
 /* phone Today rows and the Today strip */
-:root[data-glow] .trow { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, #050505), color-mix(in srgb, var(--c) 10%, #050505)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); --empty: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.05)); }
-:root[data-glow] .trow.on .tchk { box-shadow: inset 0 0 0 2px var(--c), 0 0 12px var(--c); }
+:root[data-glow] .trow { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 27%, #0c0c0e), color-mix(in srgb, var(--c) 17%, #0c0c0e)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); --empty: color-mix(in srgb, var(--c) 16%, #1d1d20); --ink-3: color-mix(in srgb, var(--c) 30%, rgba(235,235,245,.6)); }
 :root[data-glow] .trow .tname { color: #fff; }
+
+/* supplement tick: a round check that turns indigo once today's doses are in */
+.supp-tick {
+  position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center;
+  background: transparent; box-shadow: inset 0 0 0 2px var(--hairline-2); color: var(--ink-3); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; touch-action: manipulation;
+  transition: background-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
+}
+.supp-tick svg { width: 17px; height: 17px; stroke-width: 3.2; }
+.supp-tick.part { box-shadow: inset 0 0 0 2px #5552DB; color: #5552DB; background: color-mix(in srgb, #5552DB 16%, transparent); }
+.supp-tick.on { background: #5552DB; box-shadow: none; color: #DCDCFF; }
+.supp-tick:active { transform: scale(.9); }
+.supp-tick .st-n { position: absolute; right: -6px; bottom: -5px; font: 700 9.5px var(--font); background: var(--panel); color: var(--ink-2); border-radius: 6px; padding: 1px 3px; box-shadow: 0 0 0 1px var(--hairline); }
+.compact-card .supp-tick { width: 26px; height: 26px; }
+.compact-card .supp-tick svg { width: 15px; height: 15px; }
+
+/* settings panel */
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: .5px solid var(--hairline); }
+.set-row:last-child { border-bottom: 0; }
+.set-l { display: grid; gap: 2px; min-width: 0; }
+.set-l span { font-size: 15px; }
+.set-l small { font-size: 12px; color: var(--ink-3); }
+.set-seg { flex: none; }
+.set-seg button { padding: 5px 10px; font-size: 13px; }
+.set-wide { display: flex; align-items: center; gap: 10px; width: 100%; justify-content: flex-start; margin-top: 8px; min-height: 44px; }
+.set-drawer .drawer-sec > b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); margin-bottom: 4px; }
+.set-drawer .drawer-sec { margin-top: 22px; }
+.set-drawer .glow-txt { display: none; }
+.wp-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.wp-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 5px 10px; font: 500 13px var(--font); background: var(--fill); color: var(--ink-2); cursor: pointer; }
+.wp-chip i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.wp-chip.on { background: var(--tint); color: #fff; }
+.wp-chip.on i { box-shadow: 0 0 0 1.5px #fff; }
+.wp-stage {
+  position: relative; margin: 12px 0 10px; border-radius: 18px; overflow: hidden; display: flex; justify-content: center; padding: 12px; box-sizing: border-box;
+  background: radial-gradient(120% 90% at 20% 0%, #6b7cff 0%, #8f5bd6 45%, #2b2f6b 100%);
+}
+.wp-frame { flex: none; border-radius: 22px; overflow: hidden; transform-origin: top center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.wp-frame .note { padding: 16px; color: #fff; }
+.wp-param { display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--ink-3); margin-bottom: 8px; }
+.wp-param code { font: 500 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--fill); border-radius: 6px; padding: 3px 7px; }
 @media (prefers-reduced-motion: reduce) { .glow-track, .glow-track::after { transition: none; } }
 
 /* empty state */
@@ -942,6 +1000,7 @@ input.pdate { max-width: 220px; }
   function isDone(h, k) { return (h.log[k] || 0) >= (isSupp(h) ? doses(h) : 1); }
   function cellColor(h, lvl) {
     if (!isSupp(h) || !lvl) return levelColor(h.color, lvl);
+    if (glowOn()) return levelColor(h.color, lvl >= doses(h) ? 1 : 0.5);
     return levelColor(h.color, Math.max(1, Math.round(lvl / doses(h) * 4)));
   }
   function lvlText(h, lvl) { return isSupp(h) ? lvl + "/" + doses(h) : "×" + lvl; }
@@ -1048,19 +1107,24 @@ input.pdate { max-width: 220px; }
     if (_mq.addEventListener) _mq.addEventListener("change", _chg); else if (_mq.addListener) _mq.addListener(_chg);
   }
   function shade(hex, t) {
-    var c = rgb(hex), b = glowOn() ? c.map(function (x) { return Math.round(x * 0.2); }) : bgRgb();
+    var c = rgb(hex), b = bgRgb();
     var m = c.map(function (x, i) { return Math.round(b[i] + (x - b[i]) * t); });
     return "rgb(" + m.join(",") + ")";
   }
   function levelColor(hex, lvl) {
     if (!lvl) return "var(--empty)";
-    if (glowOn()) return shade(hex, [0, 0.45, 0.65, 0.85, 1][Math.min(lvl, 4)]);
+    if (glowOn()) {
+      var c = rgb(hex), L = Math.min(lvl, 4);
+      if (L < 1) return "rgb(" + c.map(function (x) { return Math.round(x * 0.6); }).join(",") + ")";   // a supplement dose short of the day's total
+      var w = [0, 0, 0.28, 0.48, 0.66][L];
+      return "rgb(" + c.map(function (x) { return Math.round(x + (255 - x) * w); }).join(",") + ")";
+    }
     return shade(hex, [0, 0.32, 0.56, 0.8, 1][Math.min(lvl, 4)]);
   }
 
   /* ---------- storage ---------- */
   function serialize() {
-    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets });
+    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets, wcfg: state.wcfg || "" });
   }
   /* ---------- undo ---------- */
   // Every data change goes through scheduleSave, so that is where the previous state is remembered.
@@ -1181,6 +1245,7 @@ input.pdate { max-width: 220px; }
     if (Array.isArray(d.sessions)) state.sessions = d.sessions;
     if (Array.isArray(d.targets)) state.targets = d.targets;
     if (Array.isArray(d.sheets)) state.sheets = d.sheets;
+    if (typeof d.wcfg === "string") { state.wcfg = d.wcfg; wpick = null; }
     if (d.fcfg && typeof d.fcfg === "object") state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
     if (state.editing && !findHabit(state.editing)) state.editing = null;
   }
@@ -1420,6 +1485,11 @@ input.pdate { max-width: 220px; }
       }
       state.drawerEnter = false;
     }
+    if (state.setOpen) {
+      var so = root.querySelector(".set-drawer .drawer-body");
+      root.appendChild(settingsDrawer());
+      if (so) { var sn = root.querySelector(".set-drawer .drawer-body"); if (sn) sn.scrollTop = keepScroll; }
+    }
     if (state.acctOpen && cloudOn()) {
       var ob = root.querySelector(".acct-drawer .drawer-body"), had = !!ob;
       root.appendChild(acctDrawer());
@@ -1443,6 +1513,7 @@ input.pdate { max-width: 220px; }
     if (state.section !== "supp" || state.focus || tm.running) left.appendChild(focusButton());
     left.appendChild(suppButton());
     if (cloudOn()) left.appendChild(accountButton());
+    left.appendChild(gearButton());
     var ttl = el("div", "brand-title");
     if (state.focus) {
       var tdy = sessionsIn(1);
@@ -1462,15 +1533,13 @@ input.pdate { max-width: 220px; }
       var back = el("button", "btn primary", "\u2190 Habits");
       back.onclick = function () { state.focus = false; render(); };
       m.appendChild(back);
-      m.appendChild(themeToggle()); m.appendChild(glowSwitch());
-      return top;
+            return top;
     }
     if (state.printOpen) {
       var pback = el("button", "btn primary", "← " + (state.section === "supp" ? "Supplements" : "Habits"));
       pback.onclick = function () { state.printOpen = false; printUI.scan = null; render(); };
       m.appendChild(pback);
-      m.appendChild(themeToggle()); m.appendChild(glowSwitch());
-      return top;
+            return top;
     }
 
     var nav = el("div", "year-nav");
@@ -1542,15 +1611,6 @@ input.pdate { max-width: 220px; }
     addm.onclick = function () { more.classList.remove("open"); state.today = false; addHabit(); };
     more.appendChild(addm);
 
-    var prb = el("button", "btn ico");
-    prb.type = "button"; prb.innerHTML = PRINT_ICON;
-    prb.title = "Print a tracker sheet, or scan a filled one";
-    prb.setAttribute("aria-label", "Print or scan a paper tracker");
-    prb.onclick = function () { state.printOpen = true; state.editing = null; state.reordering = false; render(); window.scrollTo(0, 0); };
-    prb.appendChild(el("span", "mob-label", "Print / scan"));
-    more.appendChild(prb);
-    more.appendChild(themeToggle());
-    more.appendChild(glowSwitch());
     m.appendChild(more);
 
     var pb = el("button", "btn primary plusbtn");
@@ -2031,12 +2091,31 @@ input.pdate { max-width: 220px; }
     var verb = isSupp(h) ? "take" : "log";
     logBtn.textContent = h.log[t] ? (dense ? "" : (isSupp(h) ? "taken " : "logged ")) + lvlText(h, h.log[t]) : (dense ? verb : verb + " today");
     logBtn.title = (isSupp(h) ? "Mark a dose taken today" : "Log today") + ". Right-click or long-press to step back.";
+    var lv = h.log[t] || 0;
+    if (isSupp(h)) {
+      // supplements: a round tick that fills in once today's doses are taken
+      logBtn.className = "supp-tick" + (isDone(h, t) ? " on" : lv ? " part" : "");
+      logBtn.innerHTML = TICK_ICON;
+      if (doses(h) > 1 && lv) logBtn.appendChild(el("span", "st-n", lv + "/" + doses(h)));
+      logBtn.setAttribute("aria-label", (isDone(h, t) ? "Taken today" : lv ? lv + " of " + doses(h) + " doses taken" : "Not taken yet") + ": " + h.name + ". Tap to mark a dose.");
+    }
+    var glowPill = glowOn() && dense;
+    if (glowPill) {
+      // glow: a wide pill under the grid instead of the small header button
+      logBtn.className = "glow-pill" + (isDone(h, t) ? " on" : lv ? " part" : "");
+      logBtn.innerHTML = "";
+      if (lv) { logBtn.insertAdjacentHTML("beforeend", TICK_ICON); logBtn.appendChild(el("span", null, (isSupp(h) ? lv + "/" + doses(h) : lv > 1 ? "× " + lv : ""))); }
+      else logBtn.appendChild(el("span", null, isSupp(h) ? "Take" : "Check in"));
+      if (isSupp(h) && !lv) { logBtn.innerHTML = ""; logBtn.insertAdjacentHTML("beforeend", TICK_ICON); }
+      logBtn.setAttribute("aria-label", (lv ? "Logged " + lvlText(h, lv) : "Not logged yet") + " today: " + h.name);
+    }
     stepper(logBtn, function () { bump(h, t, 1); }, function () { bump(h, t, -1); });
     var edit = el("button", "icon-btn", "✎");
     edit.title = "Edit habit";
     edit.setAttribute("aria-label", "Edit " + h.name);
     edit.onclick = function () { state.editing = state.editing === h.id ? null : h.id; render(); };
-    actions.appendChild(logBtn); actions.appendChild(edit);
+    if (!glowPill) actions.appendChild(logBtn);
+    actions.appendChild(edit);
     if (state.manage) {
       var arch = el("button", "icon-btn");
       arch.innerHTML = ARCHIVE_ICON;
@@ -2105,6 +2184,7 @@ input.pdate { max-width: 220px; }
     }
     card.appendChild(foot);
 
+    if (glowPill) card.appendChild(logBtn);
     if (state.editing === h.id) card.appendChild(editor(h));
     return card;
   }
@@ -2467,6 +2547,7 @@ input.pdate { max-width: 220px; }
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && state.archiveOpen) closeArchive();
+    else if (e.key === "Escape" && state.setOpen) closeSettings();
   });
 
   /* ---------- actions ---------- */
@@ -2856,6 +2937,7 @@ input.pdate { max-width: 220px; }
     ];
     if (cloudOn()) tabs.push({ id: "sync", label: "Sync", icon: CLOUD_ICON, on: !!state.acctOpen, dot: cloudState(),
       go: function () { state.acctOpen = true; state.acctEnter = true; if (cloud.user) loadBackups(); render(); } });
+    tabs.push({ id: "set", label: "Settings", icon: GEAR_ICON, on: !!state.setOpen, go: openSettings });
     tabs.forEach(function (t) {
       var b = el("button", "tab" + (t.on ? " on" : ""));
       b.type = "button"; b.innerHTML = t.icon;
@@ -4915,7 +4997,7 @@ input.pdate { max-width: 220px; }
     }
     var live = state.habits.filter(function (h) { return !h.archived; });
     return {
-      v: 1, at: Date.now(), today: t, url: location.origin + location.pathname,
+      v: 1, at: Date.now(), today: t, url: location.origin + location.pathname, cfg: state.wcfg || "",
       habits: pack(live.filter(function (h) { return kindOf(h) === "habit"; })),
       supps: pack(live.filter(function (h) { return kindOf(h) === "supp"; }))
     };
@@ -4948,12 +5030,12 @@ input.pdate { max-width: 220px; }
       ws.appendChild(on);
       return ws;
     }
-    if (widgetSrc === null) { widgetSrc = ""; fetch("scriptable-widget.js").then(function (r) { return r.text(); }).then(function (t) { widgetSrc = t; if (state.acctOpen) render(); }).catch(function () { widgetSrc = null; }); }
+    loadWidgetSrc();
     var ol = el("ol", "acct-steps");
     ["Install Scriptable from the App Store.",
      "Tap Copy widget script below, open Scriptable, tap +, paste, and name it HabitGrid.",
      "On the home screen, long-press › Edit Home Screen › + › Scriptable. Pick a size, then tap the widget and choose the HabitGrid script.",
-     "Optional: type words into its Parameter to change it. Layout: list, grid or ring. Theme: light, dark or black (it follows the phone otherwise). supp shows supplements. Any habit names, comma-separated, show only those. For example: grid dark Reading, Exercise"].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+     "Pick its look under Settings › Widget style. To give one widget its own look, type words into its Parameter instead (Settings shows the words)."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
     ws.appendChild(ol);
     var row = el("div", "acct-row");
     var cp = el("button", "btn primary", widgetSrc ? "Copy widget script" : "Loading…"); cp.type = "button"; cp.disabled = !widgetSrc;
@@ -4973,6 +5055,250 @@ input.pdate { max-width: 220px; }
     ws.appendChild(row);
     ws.appendChild(el("div", "note", "It refreshes about every 15–60 minutes (iOS decides). Anyone with the copied script can read the summary, so don't share it."));
     return ws;
+  }
+
+  /* ---------- settings panel (gear): appearance, glow, paper trackers, widget picker ---------- */
+  var GEAR_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  function openSettings() { state.setOpen = true; state.setEnter = true; render(); }
+  function closeSettings() { state.setOpen = false; render(); var b = document.getElementById("gearBtn"); if (b) b.focus(); }
+  function gearButton() {
+    var b = el("button", "fbtn gear" + (state.setOpen ? " open" : ""));
+    b.id = "gearBtn"; b.type = "button"; b.innerHTML = GEAR_ICON;
+    b.title = "Settings: appearance, glow, print, widgets";
+    b.setAttribute("aria-label", "Settings");
+    b.onclick = openSettings;
+    return b;
+  }
+  function segOf(opts, cur, pick, label) {
+    var seg = el("div", "seg set-seg");
+    seg.setAttribute("role", "group"); if (label) seg.setAttribute("aria-label", label);
+    opts.forEach(function (o) {
+      var b = el("button", null, o[1]); b.type = "button";
+      b.setAttribute("aria-pressed", cur === o[0]);
+      b.onclick = function () { pick(o[0]); };
+      seg.appendChild(b);
+    });
+    return seg;
+  }
+  function setRow(label, ctl, hint) {
+    var r = el("div", "set-row");
+    var l = el("div", "set-l"); l.appendChild(el("span", null, label));
+    if (hint) l.appendChild(el("small", null, hint));
+    r.appendChild(l); r.appendChild(ctl);
+    return r;
+  }
+
+  // the widget picker: build a Parameter, preview it with the real widget script, apply it as the default
+  var wpick = null;
+  function wpickFrom(raw) {
+    var o = { layout: "list", theme: "auto", supp: false, names: [], size: wpick ? wpick.size : "medium" };
+    var words = String(raw || "").split(/[\s,]+/), rest = [];
+    words.forEach(function (w) {
+      var x = w.toLowerCase(); if (!x) return;
+      if (["list", "grid", "ring"].indexOf(x) > -1) o.layout = x;
+      else if (["auto", "light", "dark", "black"].indexOf(x) > -1) o.theme = x;
+      else if (x.indexOf("supp") === 0) o.supp = true;
+      else rest.push(w);
+    });
+    o.names = String(raw || "").split(",").map(function (p) { return p.trim().split(/\s+/).filter(function (w) { return rest.indexOf(w) > -1; }).join(" "); }).filter(Boolean);
+    return o;
+  }
+  function wpickParam(o) {
+    return [o.layout !== "list" ? o.layout : "", o.theme !== "auto" ? o.theme : "", o.supp ? "supp" : "", o.names.join(", ")].filter(Boolean).join(" ");
+  }
+  function loadWidgetSrc(then) {
+    if (widgetSrc) return then && then();
+    if (widgetSrc === "") return;
+    widgetSrc = "";
+    fetch("scriptable-widget.js").then(function (r) { return r.text(); }).then(function (t) { widgetSrc = t; if (then) then(); else render(); }).catch(function () { widgetSrc = null; });
+  }
+  // A small stand-in for Scriptable's API: runs scriptable-widget.js and turns its widget into HTML.
+  var _wprev = {};
+  function widgetPreview(param, family, dark) {
+    var key = [param, family, dark].join("|"), feed = widgetFeed();
+    delete feed.cfg;
+    var fkey = key + "|" + JSON.stringify(feed).length + "|" + feed.today;
+    if (_wprev[fkey]) return Promise.resolve(_wprev[fkey]);
+    function hexA(c) { var n = parseInt(c.hex.replace("#", ""), 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + c.a + ")"; }
+    function css(c) { if (!c || c.clear) return "transparent"; if (c.dyn) return css(c.dyn[dark ? 1 : 0]); return hexA(c); }
+    function Color(hex, a) { this.hex = hex; this.a = a == null ? 1 : a; }
+    Color.dynamic = function (l, d) { return { dyn: [l, d] }; };
+    Color.clear = function () { return { clear: 1 }; };
+    function F(w) { return function (size) { return { size: size, w: w }; }; }
+    var Font = { systemFont: F(400), boldSystemFont: F(700), semiboldSystemFont: F(600), boldRoundedSystemFont: F(700), mediumSystemFont: F(500) };
+    function Size(w, h) { this.width = w; this.height = h; }
+    function Point(x, y) { this.x = x; this.y = y; }
+    function Rect(x, y, w, h) { this.x = x; this.y = y; this.w = w; this.h = h; }
+    function Path() { this.pts = []; } Path.prototype.addLines = function (p) { this.pts = p; };
+    function DrawContext() { this.ops = []; }
+    DrawContext.prototype = {
+      addPath: function (p) { this.p = p; }, setStrokeColor: function (c) { this.sc = c; }, setLineWidth: function (w) { this.lw = w; }, setFillColor: function (c) { this.fc = c; },
+      strokePath: function () { this.ops.push('<polyline fill="none" stroke="' + css(this.sc) + '" stroke-width="' + this.lw + '" points="' + this.p.pts.map(function (q) { return q.x + "," + q.y; }).join(" ") + '"/>'); },
+      fillEllipse: function (r) { this.ops.push('<ellipse fill="' + css(this.fc) + '" cx="' + (r.x + r.w / 2) + '" cy="' + (r.y + r.h / 2) + '" rx="' + r.w / 2 + '" ry="' + r.h / 2 + '"/>'); },
+      fillRect: function (r) { this.ops.push('<rect fill="' + css(this.fc) + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '"/>'); },
+      getImage: function () { return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + this.size.width + '" height="' + this.size.height + '">' + this.ops.join("") + "</svg>" }; }
+    };
+    function Stack(v) { this.k = "stack"; this.kids = []; this.v = v; this.align = "top"; this.spacing = 0; }
+    Stack.prototype = {
+      addStack: function () { var s = new Stack(false); this.kids.push(s); return s; },
+      addText: function (t) { var x = { k: "text", t: t, centerAlignText: function () { this.c = 1; }, leftAlignText: function () {}, rightAlignText: function () { this.r = 1; } }; this.kids.push(x); return x; },
+      addSpacer: function (n) { this.kids.push({ k: "sp", n: n }); },
+      addImage: function (i) { var x = { k: "img", i: i, centerAlignImage: function () {} }; this.kids.push(x); return x; },
+      layoutHorizontally: function () { this.v = false; }, layoutVertically: function () { this.v = true; },
+      centerAlignContent: function () { this.align = "center"; }, topAlignContent: function () { this.align = "top"; }, bottomAlignContent: function () { this.align = "bottom"; },
+      setPadding: function (t, l, b, r) { this.pad = [t, l, b, r]; }, presentMedium: function () {}
+    };
+    function ListWidget() { Stack.call(this, true); this.lw = 1; }
+    ListWidget.prototype = Object.create(Stack.prototype);
+    var out = null, files = {};
+    var env = {
+      Color: Color, Font: Font, Size: Size, Point: Point, Rect: Rect, Path: Path, DrawContext: DrawContext, ListWidget: ListWidget,
+      FileManager: { local: function () { return { documentsDirectory: function () { return "/d"; }, joinPath: function (a, b) { return a + "/" + b; }, writeString: function (p, s) { files[p] = s; }, readString: function (p) { return files[p]; }, fileExists: function (p) { return p in files; } }; } },
+      Request: function () { this.loadJSON = function () { return Promise.resolve({ fields: { json: { stringValue: JSON.stringify(feed) } } }); }; },
+      args: { widgetParameter: param || "list" }, config: { widgetFamily: family, runsInWidget: true },
+      Script: { setWidget: function (w) { out = w; }, complete: function () {} }
+    };
+    var code = widgetSrc.replace("__PROJECT__", "p").replace("__APIKEY__", "k").replace("__KEY__", "preview00");
+    var names = Object.keys(env);
+    var run;
+    try { run = Function.apply(null, names.concat(["return (async function () {\n" + code + "\n})();"])); }
+    catch (e) { return Promise.reject(e); }
+    function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    function html(n, parentRow) {
+      if (n.k === "sp") return '<div style="' + (n.n == null ? "flex:1" : "flex:0 0 " + n.n + "px") + '"></div>';
+      if (n.k === "text") return '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1;font:' + (n.font ? n.font.w : 400) + " " + (n.font ? n.font.size : 17) + "px -apple-system,system-ui;color:" + css(n.textColor || new Color(dark ? "#ffffff" : "#000000")) + ";" + (n.c ? "text-align:center;" : "") + '">' + esc(n.t) + "</div>";
+      if (n.k === "img") return '<img alt="" src="data:image/svg+xml;utf8,' + encodeURIComponent(n.i.svg) + '">';
+      var st = ["display:flex", "flex-direction:" + (n.v ? "column" : "row"), "gap:" + n.spacing + "px", "align-items:" + (n.lw ? "stretch" : n.align === "center" ? "center" : n.align === "bottom" ? "flex-end" : "flex-start"), "min-width:0", "flex-shrink:0"];
+      if (n.size) { if (n.size.width) st.push("width:" + n.size.width + "px"); if (n.size.height) st.push("height:" + n.size.height + "px"); }
+      if (n.cornerRadius) st.push("border-radius:" + n.cornerRadius + "px");
+      if (n.backgroundColor) st.push("background:" + css(n.backgroundColor));
+      if (n.backgroundImage) st.push("background:url('data:image/svg+xml;utf8," + encodeURIComponent(n.backgroundImage.svg) + "') center/contain no-repeat");
+      if (n.borderWidth) st.push("box-shadow:inset 0 0 0 " + n.borderWidth + "px " + css(n.borderColor));
+      if (n.v && n.align === "center" && !n.lw) st.push("justify-content:center");
+      if (n.lw) st.push("padding:" + (n.pad || [16, 16, 16, 16]).map(function (x) { return x + "px"; }).join(" "), "height:100%", "box-sizing:border-box", "overflow:hidden");
+      if (!n.lw && !n.size && n.kids.some(function (k) { return k.k === "sp" && k.n == null; })) st.push(parentRow ? "flex:1" : "align-self:stretch");
+      return '<div style="' + st.join(";") + '">' + n.kids.map(function (k) { return html(k, !n.v); }).join("") + "</div>";
+    }
+    return run.apply(null, names.map(function (k) { return env[k]; })).then(function () {
+      var h = out ? html(out) : "";
+      _wprev[fkey] = h;
+      return h;
+    });
+  }
+  var WSIZE = { small: [170, 170], medium: [364, 170], large: [364, 382] };
+  function widgetPicker() {
+    if (!wpick) wpick = wpickFrom(state.wcfg || "");
+    var sec = el("div", "drawer-sec");
+    sec.appendChild(el("b", null, "Widget style"));
+    sec.appendChild(el("div", "note", "Pick a look and see it here. Apply makes it the style of every HabitGrid widget whose Parameter is empty."));
+    function set(k, v) { wpick[k] = v; if (k === "supp") wpick.names = []; render(); }
+    sec.appendChild(setRow("Layout", segOf([["list", "List"], ["grid", "Grid"], ["ring", "Ring"]], wpick.layout, function (v) { set("layout", v); }, "Widget layout")));
+    sec.appendChild(setRow("Theme", segOf([["auto", "Auto"], ["light", "Light"], ["dark", "Dark"], ["black", "Black"]], wpick.theme, function (v) { set("theme", v); }, "Widget theme")));
+    sec.appendChild(setRow("Shows", segOf([[false, "Habits"], [true, "Supplements"]], wpick.supp, function (v) { set("supp", v); }, "What the widget shows")));
+    var pool = state.habits.filter(function (h) { return !h.archived && (kindOf(h) === "supp") === wpick.supp; });
+    if (pool.length > 1) {
+      var chips = el("div", "wp-chips");
+      var all = el("button", "wp-chip" + (wpick.names.length ? "" : " on"), "All"); all.type = "button";
+      all.setAttribute("aria-pressed", !wpick.names.length);
+      all.onclick = function () { wpick.names = []; render(); };
+      chips.appendChild(all);
+      pool.forEach(function (h) {
+        var on = wpick.names.indexOf(h.name) > -1;
+        var c = el("button", "wp-chip" + (on ? " on" : "")); c.type = "button";
+        c.style.setProperty("--c", h.color);
+        c.appendChild(el("i")); c.appendChild(el("span", null, h.name));
+        c.setAttribute("aria-pressed", on);
+        c.onclick = function () {
+          if (on) wpick.names = wpick.names.filter(function (n) { return n !== h.name; }); else wpick.names.push(h.name);
+          render();
+        };
+        chips.appendChild(c);
+      });
+      sec.appendChild(setRow("Only", chips, "Tap to pick, in order"));
+    }
+    sec.appendChild(setRow("Preview size", segOf([["small", "Small"], ["medium", "Medium"], ["large", "Large"]], wpick.size, function (v) { set("size", v); }, "Preview size")));
+
+    var param = wpickParam(wpick), fam = wpick.size, dims = WSIZE[fam];
+    var dark = wpick.theme === "auto" ? effectiveTheme() === "dark" : wpick.theme !== "light";
+    var stage = el("div", "wp-stage");
+    var frame = el("div", "wp-frame");
+    frame.style.width = dims[0] + "px"; frame.style.height = dims[1] + "px";
+    stage.appendChild(frame);
+    sec.appendChild(stage);
+    function fit() {
+      var w = stage.clientWidth - 24;
+      var s = w > 0 ? Math.min(1, w / dims[0]) : 1;
+      frame.style.transform = "scale(" + s + ")";
+      stage.style.height = Math.ceil(dims[1] * s + 24) + "px";
+    }
+    function draw() {
+      widgetPreview(param, fam, dark).then(function (h) { frame.innerHTML = h; }, function (e) { frame.innerHTML = ""; frame.appendChild(el("div", "note", "Preview failed: " + e.message)); });
+      requestAnimationFrame(fit);
+    }
+    if (widgetSrc) draw(); else { frame.appendChild(el("div", "note", "Loading preview…")); loadWidgetSrc(function () { draw(); }); }
+
+    var pr = el("div", "wp-param");
+    pr.appendChild(el("span", null, "Parameter"));
+    pr.appendChild(el("code", null, param || "(empty: list)"));
+    sec.appendChild(pr);
+    var row = el("div", "acct-row");
+    var applied = (state.wcfg || "") === param;
+    var ap = el("button", "btn primary", applied ? "✓ Applied" : "Apply to my widgets"); ap.type = "button";
+    ap.disabled = applied;
+    ap.onclick = function () {
+      state.wcfg = param;
+      scheduleSave();
+      if (cloud.user && cloud.meta && cloud.meta.wkey) { pushNow(); toast("Applied. Widgets with an empty Parameter switch at their next refresh."); }
+      else toast(cloudOn() ? "Saved. Sign in under Sync to put the widget on your home screen." : "Saved for when the widget is set up.");
+      render();
+    };
+    var cp = el("button", "btn", "Copy Parameter"); cp.type = "button";
+    cp.title = "For one widget only: paste into that widget's Parameter";
+    cp.disabled = !param;
+    cp.onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(param).then(function () { toast("Parameter copied: " + param); }); };
+    row.appendChild(ap); row.appendChild(cp);
+    sec.appendChild(row);
+    sec.appendChild(el("div", "note", "The widget's size is set on the home screen. Already have the widget? Copy the widget script again (under Sync) once, so it can read this style."));
+    return sec;
+  }
+
+  function settingsDrawer() {
+    var overlay = el("div", "drawer-overlay" + (state.setEnter ? " fresh" : ""));
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSettings(); });
+    var d = el("aside", "drawer set-drawer" + (state.setEnter ? " enter" : ""));
+    state.setEnter = false;
+    d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Settings");
+    var head = el("div", "drawer-head");
+    var hl = el("div"); hl.appendChild(el("b", null, "Settings")); hl.appendChild(el("div", "hint", "設定"));
+    head.appendChild(hl);
+    var x = el("button", "icon-btn", "✕"); x.setAttribute("aria-label", "Close"); x.onclick = closeSettings; head.appendChild(x);
+    d.appendChild(head);
+    var body = el("div", "drawer-body");
+
+    var ap = el("div", "drawer-sec");
+    ap.appendChild(el("b", null, "Appearance"));
+    var cur = glowOn() ? "dark" : themePref() || "system";
+    ap.appendChild(setRow("Theme", segOf([["system", "System"], ["light", "Light"], ["dark", "Dark"]], cur, function (v) {
+      if (glowOn() && v !== "dark") { try { localStorage.removeItem(GLOW_KEY); } catch (e) {} }
+      setTheme(v === "system" ? "" : v);
+    }, "Theme")));
+    ap.appendChild(setRow("Glow", glowSwitch(), "Cards tinted in each habit's colour. Always dark."));
+    body.appendChild(ap);
+
+    var pp = el("div", "drawer-sec");
+    pp.appendChild(el("b", null, "Paper tracker"));
+    pp.appendChild(el("div", "note", "Print a sheet to fill in by hand, then scan the photo to log it."));
+    var pb = el("button", "btn set-wide"); pb.type = "button"; pb.innerHTML = PRINT_ICON;
+    pb.appendChild(el("span", null, "Print or scan a sheet"));
+    pb.onclick = function () { state.setOpen = false; state.focus = false; state.printOpen = true; state.editing = null; state.reordering = false; state.today = false; render(); window.scrollTo(0, 0); };
+    pp.appendChild(pb);
+    body.appendChild(pp);
+
+    body.appendChild(widgetPicker());
+    if (cloudOn() && cloud.user) body.appendChild(widgetSec());
+    d.appendChild(body);
+    overlay.appendChild(d);
+    return overlay;
   }
 
   function accountButton() {
@@ -5059,7 +5385,12 @@ input.pdate { max-width: 220px; }
         bs.appendChild(ul);
       }
       body.appendChild(bs);
-      body.appendChild(widgetSec());
+      var wl = el("div", "drawer-sec");
+      wl.appendChild(el("b", null, "Home-screen widget"));
+      var wb = el("button", "btn set-wide"); wb.type = "button"; wb.innerHTML = GEAR_ICON;
+      wb.appendChild(el("span", null, "Widget setup and styles are in Settings"));
+      wb.onclick = function () { state.acctOpen = false; openSettings(); };
+      wl.appendChild(wb); body.appendChild(wl);
     }
     d.appendChild(body);
     overlay.appendChild(d);
@@ -5096,6 +5427,7 @@ input.pdate { max-width: 220px; }
         if (WEEK_OPTIONS.indexOf(d.weeks) > -1) state.weeks = d.weeks;
         if (d.section === "supp") state.section = "supp";
         if (Array.isArray(d.sheets)) state.sheets = d.sheets;
+        if (typeof d.wcfg === "string") state.wcfg = d.wcfg;
         if (Array.isArray(d.sessions)) state.sessions = d.sessions;
         if (Array.isArray(d.targets)) state.targets = d.targets;
         if (d.fcfg && typeof d.fcfg === 'object') state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };

@@ -2,7 +2,8 @@
 // Copy this from HabitGrid › cloud button › Home-screen widget (it fills in the three values below).
 // Works on the home screen (small, medium, large) and the lock screen (circular, rectangular, inline).
 //
-// Widget parameter (long-press the widget › Edit Widget › Parameter). Mix any of these words:
+// Style: pick one in HabitGrid › Settings › Widget, or type words into the widget's Parameter
+// (long-press the widget › Edit Widget › Parameter), which wins. Mix any of these words:
 //   layout:  list (default) · grid (squares like the app) · ring (today's progress)
 //   theme:   auto (default, follows the phone) · light · dark · black
 //   section: supp  (supplements instead of habits)
@@ -26,7 +27,8 @@ function parseParam(raw) {
   o.names = left.map(n => n.toLowerCase());
   return o;
 }
-const P = parseParam(args.widgetParameter);
+// an empty Parameter uses the style picked in HabitGrid › Settings › Widget (sent with the data)
+let P = parseParam(args.widgetParameter);
 
 const fm = FileManager.local();
 const CACHE = fm.joinPath(fm.documentsDirectory(), "habitgrid-widget-" + CONFIG.key.slice(0, 6) + ".json");
@@ -35,14 +37,15 @@ function tone(light, dark) {
   if (P.theme === "dark" || P.theme === "black") return dark;
   return Color.dynamic(light, dark);
 }
-const C = {
+function makeC() { return {
   bg: P.theme === "black" ? new Color("#000000") : tone(new Color("#FFFFFF"), new Color("#1C1C1E")),
   ink: tone(new Color("#000000"), new Color("#FFFFFF")),
   ink2: tone(new Color("#3C3C43", 0.6), new Color("#EBEBF5", 0.6)),
   empty: P.theme === "black" ? new Color("#1C1C1E") : tone(new Color("#E9E9EE"), new Color("#2C2C2E")),
   red: new Color("#FF3B30"),
   green: new Color("#34C759"),
-};
+}; }
+let C = makeC();
 const LEVEL_ALPHA = [0, 0.32, 0.56, 0.8, 1];
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -448,7 +451,9 @@ async function main() {
   let w;
   try {
     if (CONFIG.key.indexOf("__") === 0) throw new Error("Copy this script from HabitGrid › cloud button › Home-screen widget.");
-    const data = catchUp(await loadFeed());
+    const feed = await loadFeed();
+    if (!String(args.widgetParameter || "").trim() && feed.cfg) { P = parseParam(feed.cfg); C = makeC(); }
+    const data = catchUp(feed);
     w = new ListWidget();
     if (!data.items.length) throw new Error(P.names.length ? "No habit called “" + P.names.join(", ") + "”." : data.supp ? "No supplements yet." : "No habits yet.");
     if (family.indexOf("accessory") === 0) {

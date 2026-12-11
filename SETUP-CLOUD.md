@@ -45,7 +45,7 @@ The app is then live at `https://habitgrid-yourname.web.app`.
 2. In HabitGrid (signed in), open the cloud panel and tap **Set up widget**, then **Copy widget script**.
 3. In Scriptable, tap **+**, paste, and name the script `HabitGrid`.
 4. Long-press the home screen and choose **Edit Home Screen**. Tap **+**, choose **Scriptable**, pick small, medium or large, and add it. Tap the new widget, set **Script** to HabitGrid, and set **When Interacting** to **Run Script**.
-5. Optional: type words into **Parameter** to change the widget. Mix any of them:
+5. Optional: pick its look in HabitGrid › **Settings** (gear) › **Widget style**, which shows a live preview; **Apply** sets it for every widget whose Parameter is empty. To give one widget its own look, type words into its **Parameter** instead. Mix any of them:
    - **Layout:** `list` (default: names, streaks and a strip of recent days), `grid` (squares like the app), `ring` (how much of today is done).
    - **Theme:** `light`, `dark` or `black`. Without one it follows the phone's light/dark mode.
    - **Section:** `supp` shows supplements instead of habits.
