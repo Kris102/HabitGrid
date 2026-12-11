@@ -106,7 +106,7 @@ html, body { margin: 0; padding: 0; background: var(--canvas); }
 #root {
   font-family: var(--font); background: var(--canvas); color: var(--ink);
   min-height: 100vh; width: 100%; box-sizing: border-box;
-  padding: max(8px, env(safe-area-inset-top)) max(clamp(16px, 3.5vw, 48px), env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(clamp(16px, 3.5vw, 48px), env(safe-area-inset-left));
+  padding: calc(max(8px, env(safe-area-inset-top)) + 6px) max(clamp(16px, 3.5vw, 48px), env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(clamp(16px, 3.5vw, 48px), env(safe-area-inset-left));
 
   font-size: 15px; line-height: 1.4; letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
@@ -114,6 +114,8 @@ html, body { margin: 0; padding: 0; background: var(--canvas); }
 #root *, #root *::before, #root *::after { box-sizing: border-box; }
 #boot { color: var(--ink-3); padding: 40px 0; text-align: center; }
 .wrap { max-width: min(2560px, 100%); margin: 0 auto; }
+/* a solid strip under the status bar, so content scrolling up there is hidden, not blurred */
+#root::before { content: ""; position: fixed; z-index: 45; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--canvas); pointer-events: none; }
 button, input, textarea, select { font-family: var(--font); }
 button { font-size: 15px; cursor: pointer; }
 .note, .hint, .meta { font-size: 13px; }
@@ -663,6 +665,28 @@ input.pdate { max-width: 220px; }
 .compact-card .supp-tick { width: 26px; height: 26px; }
 .compact-card .supp-tick svg { width: 15px; height: 15px; }
 
+/* phones: two cards across, each just a name, the squares and a wide pill (Grid and Month views) */
+@media (max-width: 600px) {
+  #root .cards.compact, #root .cards.month { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #root .phone-card { padding: 12px 12px 10px; border-radius: 22px; container-type: inline-size; }
+  #root .phone-card .card-head { margin-bottom: 10px; gap: 4px; align-items: center; }
+  #root .phone-card .card-title { gap: 7px; }
+  #root .phone-card .card-title h2 { font-size: 15px; }
+  #root .phone-card .card-title p, #root .phone-card .daycol, #root .phone-card .card-foot { display: none; }
+  #root .cards.compact .phone-card .months { display: none; }
+  #root .phone-card .icon-btn { width: 28px; height: 28px; min-height: 28px; font-size: 13px; color: var(--ink-3); }
+  #root .phone-card .grid-scroll { padding-bottom: 0; --gap: 4px; --cell: calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n)); }
+  #root .phone-card .size-month .cell { height: var(--cell); }
+  #root .phone-card .glow-pill { height: 40px; margin-top: 10px; font-size: 15px; }
+}
+/* a supplement's pill turns indigo once today's doses are in, like its tick */
+#root .glow-pill.supp.on { background: #5552DB; color: #fff; }
+#root .glow-pill.supp.on svg { background: #DCDCFF; color: #5552DB; box-shadow: none; }
+/* the pill outside Glow mode */
+:root:not([data-glow]) .glow-pill { background: var(--fill-2); color: var(--ink); }
+:root:not([data-glow]) .glow-pill.part, :root:not([data-glow]) .glow-pill.on { background: color-mix(in srgb, var(--c) 30%, var(--panel)); color: var(--ink); }
+:root:not([data-glow]) .glow-pill svg { color: color-mix(in srgb, var(--c) 70%, #000); }
+:root:not([data-glow]) .glow-pill:not(.part):not(.on) svg { color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 /* card details switched off in Settings */
 :root[data-hide-months] .card .months { display: none; }
 :root[data-hide-days] .card .daycol { display: none; }
@@ -1343,12 +1367,13 @@ input.pdate { max-width: 220px; }
   }
 
   /* ---------- grid model ---------- */
+  function gridWeeks() { return isPhone() ? 9 : state.weeks; }   // phones: 2 cards across, 9 weeks each
   function span() {
     var end, start, now = new Date();
     if (state.view === "compact") {
       var sun = addDays(now, -now.getDay());
-      var gs = addDays(sun, -(state.weeks - 1) * 7);
-      return { start: gs, end: now, gridStart: gs, weeks: state.weeks };
+      var gs = addDays(sun, -(gridWeeks() - 1) * 7);
+      return { start: gs, end: now, gridStart: gs, weeks: gridWeeks() };
     }
     if (state.view === "year") {
       start = new Date(state.year, 0, 1);
@@ -1465,7 +1490,7 @@ input.pdate { max-width: 220px; }
     } else if (state.view === "insights" && !state.reordering) {
       wrap.appendChild(insightsView());
     } else {
-      if (active().length && !state.reordering) wrap.appendChild(todayStrip());
+      if (active().length && !state.reordering && !(isPhone() && state.view !== "year")) wrap.appendChild(todayStrip());
       if (!active().length) {
         var e = el("div", "empty");
         var allArchived = archivedHabits().length > 0;
@@ -2104,7 +2129,8 @@ input.pdate { max-width: 220px; }
   function habitCard(h) {
     var compact = state.view === "compact";
     var dense = state.view !== "year";
-    var card = el("div", "card" + (dense ? " compact-card" : "") + (state.editing === h.id ? " editing" : ""));
+    var phoneCard = isPhone() && (compact || state.view === "month");
+    var card = el("div", "card" + (dense ? " compact-card" : "") + (phoneCard ? " phone-card" : "") + (state.editing === h.id ? " editing" : ""));
     card.style.setProperty("--c", h.color);
 
     var head = el("div", "card-head");
@@ -2131,10 +2157,10 @@ input.pdate { max-width: 220px; }
       if (doses(h) > 1 && lv) logBtn.appendChild(el("span", "st-n", lv + "/" + doses(h)));
       logBtn.setAttribute("aria-label", (isDone(h, t) ? "Taken today" : lv ? lv + " of " + doses(h) + " doses taken" : "Not taken yet") + ": " + h.name + ". Tap to mark a dose.");
     }
-    var glowPill = glowOn() && dense;
+    var glowPill = (glowOn() && dense) || phoneCard;
     if (glowPill) {
       // glow: a wide pill under the grid instead of the small header button
-      logBtn.className = "glow-pill" + (isDone(h, t) ? " on" : lv ? " part" : "");
+      logBtn.className = "glow-pill" + (isSupp(h) ? " supp" : "") + (isDone(h, t) ? " on" : lv ? " part" : "");
       logBtn.innerHTML = "";
       if (lv) { logBtn.insertAdjacentHTML("beforeend", TICK_ICON); logBtn.appendChild(el("span", null, (isSupp(h) ? lv + "/" + doses(h) : lv > 1 ? "× " + lv : ""))); }
       else logBtn.appendChild(el("span", null, isSupp(h) ? "Take" : "Check in"));
@@ -2160,7 +2186,7 @@ input.pdate { max-width: 220px; }
     card.appendChild(head);
 
     var scroll = el("div", "grid-scroll size-" + state.view);
-    if (compact) scroll.style.setProperty("--n", String(state.weeks));
+    if (compact) scroll.style.setProperty("--n", String(gridWeeks()));
     else if (state.view === "month" || state.view === "year") scroll.style.setProperty("--n", String(span().weeks));
     scroll.appendChild(buildGrid(h));
     function cellDate(target) {
@@ -5448,7 +5474,7 @@ input.pdate { max-width: 220px; }
       document.documentElement.classList.add("demo");
       state.habits = dd.habits; state.targets = dd.targets; state.sessions = dd.sessions;
       state.ready = true;
-      state.today = isPhone();
+      state.today = false; if (isPhone()) state.view = "compact";
       resetUndoBase();
       timerInit();
       render();
@@ -5473,7 +5499,7 @@ input.pdate { max-width: 220px; }
       if (!memoryOnly) save();
     }
     state.ready = true;
-    state.today = isPhone();
+    state.today = false; if (isPhone()) state.view = "compact";
     resetUndoBase();
     timerInit();
     backupInit();
