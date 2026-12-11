@@ -575,6 +575,9 @@ input.pdate { max-width: 220px; }
 .cards.year .size-year .daycol { width: 14px; }
 
 .grid-scroll.size-compact { --gap: 3px; --cell: min(32px, calc((100cqw - 18px - (var(--n) - 1) * var(--gap)) / var(--n))); overflow: hidden; }
+/* without the day labels the squares take their space */
+:root[data-hide-days] .grid-scroll.size-compact { --cell: min(32px, calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n))); }
+:root[data-hide-days] .cards.year .grid-scroll.size-year { --cell: clamp(17px, calc((100cqw - (var(--n) - 1) * var(--gap)) / var(--n)), 30px); }
 .size-compact .grid-inner { display: flex; width: 100%; }
 .size-compact .daycol { width: 12px; }
 .size-compact .plot { flex: 1; min-width: 0; }
@@ -660,6 +663,11 @@ input.pdate { max-width: 220px; }
 .compact-card .supp-tick { width: 26px; height: 26px; }
 .compact-card .supp-tick svg { width: 15px; height: 15px; }
 
+/* card details switched off in Settings */
+:root[data-hide-months] .card .months { display: none; }
+:root[data-hide-days] .card .daycol { display: none; }
+:root[data-hide-stats] .card .card-foot { display: none; }
+:root[data-hide-stats] .card .glow-pill { margin-top: 14px; }
 /* settings panel */
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: .5px solid var(--hairline); }
 .set-row:last-child { border-bottom: 0; }
@@ -1083,6 +1091,29 @@ input.pdate { max-width: 220px; }
     lab.appendChild(el("span", "glow-track"));
     return lab;
   }
+  // card details the user can hide: month labels, weekday labels, the streak/stats footer
+  var CARD_KEY = "habitgrid.cardui";
+  var CARD_BITS = [["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
+  function cardHidden() { try { return JSON.parse(localStorage.getItem(CARD_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function applyCardUI() {
+    var hid = cardHidden(), de = document.documentElement;
+    CARD_BITS.forEach(function (b) { if (hid[b[0]]) de.setAttribute("data-hide-" + b[0], ""); else de.removeAttribute("data-hide-" + b[0]); });
+  }
+  function cardSwitch(key) {
+    var lab = el("label", "glow-sw");
+    var inp = document.createElement("input");
+    inp.type = "checkbox"; inp.checked = !cardHidden()[key];
+    inp.setAttribute("role", "switch");
+    inp.onchange = function () {
+      var hid = cardHidden(); if (inp.checked) delete hid[key]; else hid[key] = true;
+      try { localStorage.setItem(CARD_KEY, JSON.stringify(hid)); } catch (e) {}
+      applyCardUI();
+    };
+    lab.appendChild(inp);
+    lab.appendChild(el("span", "glow-track"));
+    return lab;
+  }
+  applyCardUI();
   function themeToggle() {
     var seg = el("div", "seg theme-tog");
     seg.setAttribute("role", "group");
@@ -5284,6 +5315,10 @@ input.pdate { max-width: 220px; }
     }, "Theme")));
     ap.appendChild(setRow("Glow", glowSwitch(), "Cards tinted in each habit's colour. Always dark."));
     body.appendChild(ap);
+    var cd = el("div", "drawer-sec");
+    cd.appendChild(el("b", null, "On the cards"));
+    CARD_BITS.forEach(function (b) { cd.appendChild(setRow(b[1], cardSwitch(b[0]), b[2])); });
+    body.appendChild(cd);
 
     var pp = el("div", "drawer-sec");
     pp.appendChild(el("b", null, "Paper tracker"));
