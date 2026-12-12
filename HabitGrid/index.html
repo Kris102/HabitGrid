@@ -767,6 +767,7 @@ input.pdate { max-width: 220px; }
 #root .glow-pill.supp.on { --c: #5552DB; }
 /* card details switched off in Settings */
 :root[data-hide-today] #root .today { display: none; }
+:root[data-hide-plan] #root .plan { display: none; }
 :root[data-hide-months] .card .months { display: none; }
 :root[data-hide-days] .card .daycol { display: none; }
 :root[data-hide-stats] .card .card-foot { display: none; }
@@ -810,6 +811,31 @@ input.pdate { max-width: 220px; }
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink-2); }
 .hex { width: 96px !important; text-transform: lowercase; }
+/* today's plan */
+.plan { background: var(--panel); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 14px 16px 12px; margin-bottom: 16px; display: grid; gap: 12px; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.plan-ttl { display: flex; align-items: baseline; gap: 10px; }
+.plan-ttl h3 { margin: 0; font-size: 16px; font-weight: 650; }
+.plan-ttl span { font-size: 13px; color: var(--ink-3); }
+.plan-head .ai-btn { padding: 5px 10px; font-size: 12.5px; }
+.plan-empty { margin: 0; color: var(--ink-2); font-size: 14px; }
+.plan-grp { display: grid; gap: 6px; }
+.plan-k { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.plan-tog { justify-self: start; background: none; border: 0; padding: 2px 0; cursor: pointer; font-family: inherit; }
+.plan-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.plan-row { display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--ink); background: var(--fill); border: 0; border-radius: 12px; padding: 8px 12px 8px 8px; cursor: pointer; min-width: 0; transition: background .12s; }
+.plan-row:hover { background: var(--fill-2); }
+.plan-row .rtick { flex: none; width: 26px; height: 26px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent); color: transparent; }
+.plan-row:hover .rtick { color: color-mix(in srgb, var(--c) 80%, transparent); }
+.plan-row.part .rtick { background: color-mix(in srgb, var(--c) 35%, transparent); }
+.plan-row.on .rtick { background: var(--c); color: color-mix(in srgb, var(--c) 30%, #000); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, #fff); }
+.plan-row.on .plan-name { color: var(--ink-2); }
+.plan-mid { display: grid; min-width: 0; gap: 1px; }
+.plan-name { font-size: 14.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-why { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-warn { font-size: 12px; color: #ff9f0a; line-height: 1.3; }
+.tlist .plan { margin: 14px 0 6px; }
+@media (max-width: 600px) { .plan-rows { grid-template-columns: 1fr; } .plan-row { padding: 10px 12px 10px 10px; } .plan-name { font-size: 16px; } }
 /* insights: AI copy + weekly review */
 .ins-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: -4px; }
 .ai-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -1249,7 +1275,7 @@ input.pdate { max-width: 220px; }
   }
   // card details the user can hide: month labels, weekday labels, the streak/stats footer
   var CARD_KEY = "habitgrid.cardui";
-  var CARD_BITS = [["today", "Today buttons", "The row of habit buttons above the cards"], ["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
+  var CARD_BITS = [["plan", "Today's plan", "What's left today, most important first"], ["today", "Today buttons", "The row of habit buttons above the cards"], ["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
   function cardHidden() { try { return JSON.parse(localStorage.getItem(CARD_KEY) || "{}") || {}; } catch (e) { return {}; } }
   // stored as { key: true (hidden) | false (shown) }; the Today buttons start hidden on wide screens,
   // where each card already has its own tick
@@ -1649,6 +1675,7 @@ input.pdate { max-width: 220px; }
     } else if (state.view === "insights" && !state.reordering) {
       wrap.appendChild(insightsView());
     } else {
+      if (active().length && !state.reordering && !isPhone() && state.section === "habit") wrap.appendChild(planCard());
       if (active().length && !state.reordering && !(isPhone() && state.view !== "year")) wrap.appendChild(todayStrip());
       if (!active().length) {
         var e = el("div", "empty");
@@ -1912,6 +1939,134 @@ input.pdate { max-width: 220px; }
   if (_phoneMQ && _phoneMQ.addEventListener) _phoneMQ.addEventListener("change", function () { if (state.ready) render(); });
   function todayMode() { return isPhone() && !!state.today && !state.reordering; }
 
+  /* ---------- today's plan: what's left today, most important first, each with a reason ---------- */
+  var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  // how this habit usually goes on today's weekday (last 12 weeks, excused days left out)
+  function weekdayRate(h) {
+    var now = new Date(), dow = now.getDay(), n = 0, d = 0;
+    for (var w = 1; w <= 12; w++) {
+      var k = iso(addDays(now, -7 * w));
+      if (k < h.start || isExcused(h, k)) continue;
+      n++; if (isDone(h, k)) d++;
+    }
+    return n >= 4 ? d / n : null;
+  }
+  function planToday() {
+    var t = today(), now = new Date(), dleft = 7 - now.getDay();   // days left this week, today included
+    var out = { must: [], week: [], supp: [], maybe: [], done: [] };
+    state.habits.forEach(function (h) {
+      if (h.archived || h.start > t) return;
+      var item = { h: h, why: "", warn: "", score: 0 };
+      if (isDone(h, t)) { out.done.push(item); return; }
+      if (isExcused(h, t)) return;
+      if (isSupp(h)) {
+        var n = h.log[t] || 0, si = stockInfo(h);
+        item.why = doses(h) > 1 ? n + " of " + doses(h) + " doses taken" : "not taken yet";
+        if (si && si.low) item.warn = si.days ? "running low: " + si.days + (si.days === 1 ? " day" : " days") + " left" : "out of stock";
+        out.supp.push(item); return;
+      }
+      var wr = weekdayRate(h);
+      if (wr != null && wr < 0.5) item.warn = "you often skip on " + DAY_NAMES[now.getDay()] + "s (" + pctTxt(wr) + " done)";
+      if (isWeekly(h)) {
+        var s = weekStreaks(h), more = s.need - s.thisWeek;
+        if (more <= 0) return;                     // this week's target is met: today is a rest day
+        var dl = dleft + " day" + (dleft === 1 ? "" : "s") + " left";
+        if (more > dleft) { item.why = "this week's " + s.need + "× is out of reach (" + more + " more, " + dl + "); still worth a session"; item.score = 0; out.maybe.push(item); return; }
+        if (more === dleft) { item.why = "needs " + more + " more this week, " + dl; item.score = 1000 + s.current; out.must.push(item); }
+        else if (more / dleft > 0.5) { item.why = more + " more this week, " + dl; item.score = more / dleft; out.week.push(item); }
+        else { item.why = more + " more this week, " + dl + ": plenty of time"; item.score = more / dleft; out.maybe.push(item); }
+        if (s.current && more >= dleft) item.why += " · keeps your " + s.current + "-week streak";
+        return;
+      }
+      var st = streaks(h);
+      if (st.current) { item.why = "keep your " + st.current + "-day streak" + (st.current === st.best && st.current >= 3 ? " (your best)" : ""); item.score = 2000 + st.current; }
+      else { item.why = st.best ? "start a new streak (best: " + st.best + " days)" : "start a streak"; item.score = 500 + (item.warn ? 1 : 0); }
+      out.must.push(item);
+    });
+    ["must", "week", "maybe"].forEach(function (g) { out[g].sort(function (a, b) { return b.score - a.score; }); });
+    out.todo = out.must.length + out.week.length + out.supp.length + out.maybe.length;
+    return out;
+  }
+  function planRow(it) {
+    var h = it.h, t = today(), n = h.log[t] || 0, ok = isDone(h, t);
+    var r = el("button", "plan-row" + (ok ? " on" : n ? " part" : ""));
+    r.type = "button";
+    r.style.setProperty("--c", h.color);
+    var chk = el("span", "rtick"); chk.innerHTML = TICK_ICON;
+    r.appendChild(chk);
+    var mid = el("span", "plan-mid");
+    mid.appendChild(el("span", "plan-name", h.name));
+    if (it.why) mid.appendChild(el("span", "plan-why", it.why));
+    if (it.warn) mid.appendChild(el("span", "plan-warn", it.warn));
+    r.appendChild(mid);
+    r.title = (ok ? "Done today" : "Log " + h.name + " for today") + ". Right-click (⌥-click, or hold) for a note or to excuse today.";
+    r.setAttribute("aria-label", h.name + ": " + (ok ? "done today" : it.why + (it.warn ? ", " + it.warn : "")));
+    stepper(r, function (ev) { if (ev.altKey) openDayMenu(h, t, ev); else bump(h, t, 1); }, function (ev) { openDayMenu(h, t, ev); });
+    return r;
+  }
+  var planUI = { doneOpen: false };
+  function planCard() {
+    var p = planToday();
+    var box = el("section", "plan");
+    var hd = el("div", "plan-head");
+    var ttl = el("div", "plan-ttl");
+    ttl.appendChild(el("h3", null, "Today's plan"));
+    ttl.appendChild(el("span", null, p.todo ? p.todo + " to do" + (p.done.length ? " · " + p.done.length + " done" : "") : "all done for today"));
+    hd.appendChild(ttl);
+    hd.appendChild(aiButton("Plan my day with AI", planForAI, "Today's plan"));
+    box.appendChild(hd);
+    if (!p.todo) {
+      box.appendChild(el("p", "plan-empty", p.done.length ? "Everything's done. Enjoy the rest of the day." : "Nothing to do today."));
+    }
+    [["must", "Do today"], ["week", "Keep the week on track"], ["supp", "Supplements"], ["maybe", "If you have time"]].forEach(function (g) {
+      if (!p[g[0]].length) return;
+      var sec = el("div", "plan-grp");
+      sec.appendChild(el("div", "plan-k", g[1]));
+      var rows = el("div", "plan-rows");
+      p[g[0]].forEach(function (it) { rows.appendChild(planRow(it)); });
+      sec.appendChild(rows);
+      box.appendChild(sec);
+    });
+    if (p.done.length) {
+      var dn = el("div", "plan-grp plan-done" + (planUI.doneOpen ? " open" : ""));
+      var tg = el("button", "plan-k plan-tog", "Done · " + p.done.length + (planUI.doneOpen ? " ▴" : " ▾"));
+      tg.type = "button"; tg.setAttribute("aria-expanded", planUI.doneOpen);
+      tg.onclick = function () { planUI.doneOpen = !planUI.doneOpen; render(); };
+      dn.appendChild(tg);
+      if (planUI.doneOpen) {
+        var rows2 = el("div", "plan-rows");
+        p.done.forEach(function (it) { rows2.appendChild(planRow(it)); });
+        dn.appendChild(rows2);
+      }
+      box.appendChild(dn);
+    }
+    return box;
+  }
+  function planForAI() {
+    var p = planToday(), t = today();
+    function line(it) {
+      var h = it.h;
+      return "- " + h.name + (h.note ? " (" + h.note + ")" : "") + ": " + it.why + (it.warn ? "; " + it.warn : "");
+    }
+    var out = ["# My plan for today (" + prettyDate(t) + ", from HabitGrid)", "",
+      "Here's what's left on my habit tracker today, most important first, with the reason for each. " +
+      "Please help me plan the rest of my day: suggest an order and rough times, what to pair together, and what to drop if I run short on time.", ""];
+    [["must", "Do today"], ["week", "Keep the week on track"], ["supp", "Supplements"], ["maybe", "If I have time"]].forEach(function (g) {
+      if (p[g[0]].length) out.push("## " + g[1], p[g[0]].map(line).join("\n"), "");
+    });
+    if (p.done.length) out.push("## Already done today", p.done.map(function (it) { return "- " + it.h.name; }).join("\n"), "");
+    out.push("It's now " + new Date().toTimeString().slice(0, 5) + ".");
+    return out.join("\n").trim() + "\n";
+  }
+  // the short text a reminder shows: the top of the plan
+  function planBrief(max) {
+    var p = planToday(), list = p.must.concat(p.week, p.supp, p.maybe);
+    return list.slice(0, max || 3).map(function (it) {
+      var why = it.why.replace(/^keep your (\d+)-day streak.*$/, "$1-day streak").replace(/^needs (\d+) more this week.*$/, "week at risk");
+      return it.h.name + (/streak|risk/.test(why) ? " (" + why + ")" : "");
+    });
+  }
+
   function todayList() {
     var t = today(), now = new Date(), act = active();
     var box = el("div", "tlist");
@@ -1925,6 +2080,7 @@ input.pdate { max-width: 220px; }
     bar.appendChild(fill);
     bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", done); bar.setAttribute("aria-valuemax", act.length);
     box.appendChild(bar);
+    if (state.section === "habit") box.appendChild(planCard());
 
     var list = el("div", "tlist-rows");
     act.forEach(function (h) {
@@ -5770,6 +5926,7 @@ input.pdate { max-width: 220px; }
     return {
       v: 1, at: Date.now(), today: t, url: location.origin + location.pathname, cfg: state.wcfg || "",
       remind: remindCfg().on ? remindCfg().at : "",
+      plan: planBrief(3),
       habits: pack(live.filter(function (h) { return kindOf(h) === "habit"; })),
       supps: pack(live.filter(function (h) { return kindOf(h) === "supp"; }))
     };
@@ -6055,7 +6212,7 @@ input.pdate { max-width: 220px; }
   function remindText(left) {
     var all = state.habits.filter(function (h) { return !h.archived && h.start <= today(); }).length;
     if (!left.length) return "Everything's done today. Nice.";
-    var names = left.slice(0, 3).map(function (h) { return h.name; }).join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
+    var top = planBrief(3), names = (top.length ? top : left.slice(0, 3).map(function (h) { return h.name; })).join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
     return left.length + " of " + all + " left today: " + names;
   }
   // A once-a-minute check instead of one long timer, which a sleeping laptop or a throttled

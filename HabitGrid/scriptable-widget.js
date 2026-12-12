@@ -532,7 +532,9 @@ async function planReminder(feed) {
   const list = (feed.habits || []).concat(feed.supps || []);
   const left = list.filter(it => !(fresh && (it.done || it.off)));
   const body = n => {
-    const names = left.slice(0, 3).map(it => it.n).join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
+    // the app's plan (most important first, "Reading (12-day streak)") when it's from today
+    const top = fresh && Array.isArray(feed.plan) && feed.plan.length ? feed.plan.slice(0, 3) : left.slice(0, 3).map(it => it.n);
+    const names = top.join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
     return n === list.length ? "Nothing logged yet today: " + names : n + " of " + list.length + " left today: " + names;
   };
   const plan = async (when, text, tag) => {
