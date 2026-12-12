@@ -278,7 +278,7 @@ function weekGrid(parent, it, weeks, size, gap) {
   const dow = new Date().getDay(), d = it.d, cells = [];
   for (let c = 0; c < weeks; c++) for (let r = 0; r < 7; r++) {
     const back = (weeks - 1 - c) * 7 + (dow - r);   // days before today
-    cells.push({ x: c, y: r, ch: back < 0 || back >= d.length ? "-" : d[d.length - 1 - back], today: back === 0 });
+    cells.push({ x: c, y: r, ch: back < 0 ? "-" : back >= d.length ? "0" : d[d.length - 1 - back], today: back === 0 });
   }
   return placeImage(parent, cellsImage(it, cells, weeks, 7, size, gap));
 }
@@ -292,7 +292,7 @@ function fitGrid(W, H, maxWeeks) {
   return { s: s, g: g, weeks: weeks };
 }
 const MAX_WEEKS = 20;   // the feed holds 140 days
-const TILE_HEAD = 18;   // name row + its gap
+const TILE_HEAD = 20;   // name row + its gap
 // one habit's tile, exactly W wide and H tall, its grid centred
 function gridTile(parent, it, W, H) {
   const f = fitGrid(W, H - TILE_HEAD, MAX_WEEKS), big = f.s >= 14;
@@ -302,7 +302,7 @@ function gridTile(parent, it, W, H) {
   const h = t.addStack();
   h.layoutHorizontally();
   h.centerAlignContent();
-  h.size = new Size(W, 14);
+  h.size = new Size(W, 16);
   dot(h, it, big ? 9 : 8);
   h.addSpacer(5);
   const n = h.addText(it.n);
@@ -311,7 +311,7 @@ function gridTile(parent, it, W, H) {
   h.addSpacer(4);
   const st = h.addText(streakText(it, false));
   st.font = Font.semiboldSystemFont(big ? 12 : 10); st.textColor = it.low ? C.red : C.ink2;
-  t.addSpacer(TILE_HEAD - 14);
+  t.addSpacer(TILE_HEAD - 16);
   const row = t.addStack();
   row.layoutHorizontally();
   row.size = new Size(W, 0);
@@ -361,7 +361,9 @@ function buildGrid(w, data, family) {
   if (family === "small") { gridTile(w, items[0], W, box[1]); return; }
   header(w, data, false);
   w.addSpacer(8);
-  const H = box[1] - HEAD_H, colGap = 14;
+  // Widgets can come out a few points shorter than Apple's table (the grids can't shrink, so iOS
+  // squeezes the names instead): keep some headroom
+  const H = box[1] - HEAD_H - (family === "large" ? 18 : 6), colGap = 14;
   if (items.length === 1) {
     if (family !== "large") { gridTile(w, items[0], W, H); w.addSpacer(); return; }
     gridTile(w, items[0], W, 200);
@@ -371,7 +373,7 @@ function buildGrid(w, data, family) {
   }
   const cols = 2, tileW = (W - colGap) / cols;
   const rows = family === "medium" ? 1 : items.length > 4 ? 3 : 2;
-  const rowGap = rows === 3 ? 8 : 12;
+  const rowGap = rows === 3 ? 7 : 12;
   const tileH = (H - (rows - 1) * rowGap) / rows;
   for (let r = 0; r < rows; r++) {
     const a = items[r * 2], b = items[r * 2 + 1];
