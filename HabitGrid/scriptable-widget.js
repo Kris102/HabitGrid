@@ -524,7 +524,7 @@ async function planReminder(feed) {
   const ID = "habitgrid-remind";
   const pend = await Notification.allPending();
   const old = pend.map(n => n.identifier).filter(id => String(id).indexOf(ID) === 0);
-  if (old.length) Notification.removePending(old);
+  if (old.length) await Notification.removePending(old);   // must finish first, or it can remove the new ones
   const at = String(feed.remind || "");
   if (!/^\d\d:\d\d$/.test(at)) return;
   const hh = +at.slice(0, 2), mm = +at.slice(3);

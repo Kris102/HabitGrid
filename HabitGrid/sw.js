@@ -1,5 +1,5 @@
 // HabitGrid offline cache: network first for the app page (so updates arrive), cache as fallback.
-var CACHE = "habitgrid-v4";
+var CACHE = "habitgrid-v5";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./firebase-config.js", "./scriptable-widget.js"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
@@ -25,5 +25,14 @@ self.addEventListener("fetch", function (e) {
     return r;
   }).catch(function () {
     return caches.match(e.request).then(function (m) { return m || caches.match("./index.html"); });
+  }));
+});
+
+// a tap on a reminder brings the app forward (or opens it)
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) if ("focus" in list[i]) return list[i].focus();
+    return self.clients.openWindow ? self.clients.openWindow("./") : null;
   }));
 });

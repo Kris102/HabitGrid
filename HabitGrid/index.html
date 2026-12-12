@@ -378,7 +378,7 @@ button.chip:hover { color: var(--tint); }
   .tab-dot[data-st="err"], .tab-dot[data-st="ask"] { background: #ff3b30; }
   .tab-dot[data-st="out"] { display: none; }
   /* those places now live in the tab bar */
-  .brand > .fbtn { display: none; }
+  .brand > .fbtn, .masthead-right > .fbtn.gear { display: none; }
   /* sheets stay clear of the tab bar, which floats above them */
   #root .drawer-body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -826,6 +826,8 @@ input.pdate { max-width: 220px; }
 @media (max-width: 600px) { .wr-grid { grid-template-columns: 1fr 1fr; } .wr-v { font-size: 16px; } .ins-actions { justify-content: stretch; } .ins-actions .btn { flex: 1; justify-content: center; } }
 .remind-time { width: auto; padding: 7px 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .remind-time:disabled { opacity: .45; }
+.remind-st { font-size: 13px; margin-top: 8px; color: var(--ink-2); }
+.remind-st.granted { color: #34c759; } .remind-st.denied { color: var(--danger); }
 /* day menu */
 .day-menu { font-family: var(--font); font-size: 14px; line-height: 1.35; position: fixed; z-index: 60; width: 300px; background: var(--panel); color: var(--ink); border-radius: 16px; padding: 12px; display: grid; gap: 10px;
   box-shadow: 0 16px 48px rgba(0,0,0,.35), 0 0 0 .5px var(--hairline-2); }
@@ -838,9 +840,12 @@ input.pdate { max-width: 220px; }
 .dm-lvl { font-size: 13px; color: var(--ink-2); }
 .dm-grp { display: flex; gap: 6px; }
 .dm-grp .btn { padding: 5px 10px; font-size: 13px; }
+.dm-clear { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; font-size: 14px; font-weight: 700; cursor: pointer;
+  color: #fff; background: var(--danger); transition: opacity .15s; }
+.dm-clear:disabled { background: var(--fill); color: var(--ink-3); cursor: default; }
 .dm-note { width: 100%; box-sizing: border-box; resize: vertical; min-height: 56px; font: inherit; font-size: 14px; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 10px; outline: none; }
 .dm-note:focus-visible { box-shadow: 0 0 0 2px var(--tint); }
-.dm-x { align-items: flex-start; }
+.dm-x { align-items: center; }
 .dm-x > span:last-child { display: grid; gap: 1px; font-size: 14px; }
 .dm-x small { font-size: 12px; color: var(--ink-3); }
 .dm-foot { display: flex; justify-content: flex-end; gap: 8px; }
@@ -1724,7 +1729,6 @@ input.pdate { max-width: 220px; }
     if (state.section !== "supp" || state.focus || tm.running) left.appendChild(focusButton());
     left.appendChild(suppButton());
     if (cloudOn()) left.appendChild(accountButton());
-    left.appendChild(gearButton());
     var ttl = el("div", "brand-title");
     if (state.focus) {
       var tdy = sessionsIn(1);
@@ -1865,6 +1869,7 @@ input.pdate { max-width: 220px; }
       }
     };
     m.appendChild(mo);
+    m.appendChild(gearButton());
     return top;
   }
 
@@ -3268,6 +3273,15 @@ input.pdate { max-width: 220px; }
   }
   function dayMenuAway(e) { if (dayMenuEl && !dayMenuEl.contains(e.target)) closeDayMenu(true); }
   function dayMenuKey(e) { if (e.key === "Escape") { e.preventDefault(); closeDayMenu(true); } }
+  function clearDay(h, k) {
+    var cur = h.log[k] || 0;
+    if (!cur) return;
+    delete h.log[k];
+    var stk = stockInfo(h);
+    if (stk) h.stock = stk.left + cur * Math.max(1, +h.perDose || 1);
+    scheduleSave(h.name + " " + (k === today() ? "today" : md(k)) + ": cleared");
+    render();
+  }
   function openDayMenu(h, k, ev) {
     closeDayMenu(false);
     var lvl = h.log[k] || 0, n = noteOf(h, k) || {};
@@ -3288,8 +3302,9 @@ input.pdate { max-width: 220px; }
     var lr = el("div", "dm-row");
     lr.appendChild(el("span", "dm-lvl", lvl ? (isSupp(h) ? lvl + " of " + doses(h) + " taken" : "Logged " + lvlText(h, lvl)) : "Nothing logged"));
     var grp = el("div", "dm-grp");
-    var back = el("button", "btn", "− Step back"); back.type = "button"; back.disabled = !lvl;
-    back.onclick = function () { closeDayMenu(false); bump(h, k, -1); };
+    var back = el("button", "dm-clear", "✕"); back.type = "button"; back.disabled = !lvl;
+    back.title = "Clear this day"; back.setAttribute("aria-label", "Clear " + h.name + " on " + md(k));
+    back.onclick = function () { closeDayMenu(false); clearDay(h, k); };
     var up = el("button", "btn", "+ Log"); up.type = "button"; up.disabled = lvl >= maxLevel(h);
     up.onclick = function () { closeDayMenu(false); bump(h, k, 1); };
     grp.appendChild(back); grp.appendChild(up);
@@ -3306,7 +3321,8 @@ input.pdate { max-width: 220px; }
     xl.style.setProperty("--c", "var(--ink-2)");
     var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!n.x;
     var rt = el("span", "rtick"); rt.innerHTML = TICK_ICON;
-    var xt = el("span"); xt.appendChild(el("b", null, "Excused")); xt.appendChild(el("small", null, lvl ? "Only matters on days you skip" : "Sick, travelling… keeps your streak and rate"));
+    var xt = el("span"); xt.appendChild(el("b", null, "Excuse"));
+    xl.title = "A skipped day you excuse (sick, travelling) keeps your streak and doesn't count against your rate";
     xl.appendChild(cb); xl.appendChild(rt); xl.appendChild(xt);
     m.appendChild(xl);
 
@@ -6038,25 +6054,40 @@ input.pdate { max-width: 220px; }
   }
   function remindText(left) {
     var all = state.habits.filter(function (h) { return !h.archived && h.start <= today(); }).length;
+    if (!left.length) return "Everything's done today. Nice.";
     var names = left.slice(0, 3).map(function (h) { return h.name; }).join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
     return left.length + " of " + all + " left today: " + names;
   }
-  var remindTimer = null;
+  // A once-a-minute check instead of one long timer, which a sleeping laptop or a throttled
+  // background tab can lose. Fires at most once a day, within 3 hours after the time.
+  var remindTimer = null, RLAST = "habitgrid.remind.last";
   function canNotify() { return typeof Notification !== "undefined" && !isPhone(); }
-  function scheduleRemind() {
-    clearTimeout(remindTimer); remindTimer = null;
+  function notify(body) {
+    var opts = { body: body, tag: "habitgrid-remind", icon: "apple-touch-icon.png" };
+    function plain() { try { var n = new Notification("HabitGrid", opts); n.onclick = function () { window.focus(); n.close(); }; return true; } catch (e) { return false; } }
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      return navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg && reg.showNotification) return reg.showNotification("HabitGrid", opts).then(function () { return true; }, plain);
+        return plain();
+      }, plain);
+    }
+    return Promise.resolve(plain());
+  }
+  function remindTick() {
     var c = remindCfg();
     if (!c.on || !canNotify() || Notification.permission !== "granted" || isDemo()) return;
-    var p = c.at.split(":"), at = new Date(); at.setHours(+p[0], +p[1], 0, 0);
-    if (at <= new Date()) at = addDays(at, 1), at.setHours(+p[0], +p[1], 0, 0);
-    remindTimer = setTimeout(function () {
-      var left = leftToday();
-      if (left.length) {
-        try { var n = new Notification("HabitGrid", { body: remindText(left), tag: "habitgrid-remind", icon: "apple-touch-icon.png" }); n.onclick = function () { window.focus(); n.close(); }; } catch (e) {}
-      }
-      scheduleRemind();
-    }, Math.min(at - new Date(), 2147483000));
+    var p = c.at.split(":"), now = new Date(), at = new Date(); at.setHours(+p[0], +p[1], 0, 0);
+    var last = ""; try { last = localStorage.getItem(RLAST) || ""; } catch (e) {}
+    if (now < at || now - at > 3 * 3600000 || last === today()) return;
+    try { localStorage.setItem(RLAST, today()); } catch (e) {}
+    var left = leftToday();
+    if (left.length) notify(remindText(left));
   }
+  function scheduleRemind() {
+    if (!remindTimer) remindTimer = setInterval(remindTick, 30000);
+    remindTick();
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) remindTick(); });
   function remindSec() {
     var c = remindCfg();
     var sec = el("div", "drawer-sec");
@@ -6076,17 +6107,34 @@ input.pdate { max-width: 220px; }
     tm.type = "time"; tm.value = c.at; tm.className = "remind-time"; tm.disabled = !c.on;
     tm.onchange = function () { if (!/^\d\d:\d\d$/.test(tm.value)) return; state.remind = { on: true, at: tm.value }; scheduleSave("Reminder at " + tm.value); scheduleRemind(); };
     sec.appendChild(setRow("Time", tm));
-    var lines = [];
-    lines.push("On iPhone the HabitGrid widget sends it: keep a HabitGrid widget on your home screen and update its script once (copy it again from habitgrid.web.app/scriptable-widget.js). Scriptable asks to allow notifications the first time.");
+    sec.appendChild(el("div", "note", "On iPhone the HabitGrid widget sends it. Keep a HabitGrid widget on your home screen and update its script once (copy it again from habitgrid.web.app/scriptable-widget.js), then open Scriptable and run the script once so it can ask to send notifications."));
     if (canNotify()) {
-      lines.push(Notification.permission === "denied" ? "On this computer notifications are blocked for this site: allow them in the browser's site settings." :
-        "On this computer you're notified while HabitGrid is open in a tab.");
-    }
-    lines.forEach(function (t) { sec.appendChild(el("div", "note", t)); });
-    if (c.on && canNotify() && Notification.permission === "granted") {
-      var tb = el("button", "btn", "Send a test"); tb.type = "button";
-      tb.onclick = function () { try { new Notification("HabitGrid", { body: remindText(leftToday()), tag: "habitgrid-remind", icon: "apple-touch-icon.png" }); } catch (e) { toast("This browser wouldn't show it"); } };
-      sec.appendChild(tb);
+      var perm = Notification.permission;
+      var st = el("div", "remind-st " + perm);
+      st.textContent = perm === "granted" ? "This computer: notifications allowed. You're notified while HabitGrid is open in a tab." :
+        perm === "denied" ? "This computer: notifications are blocked for this site. Allow them in the browser's site settings (the icon left of the address), and on a Mac also in System Settings › Notifications › your browser." :
+        "This computer: notifications aren't allowed yet.";
+      sec.appendChild(st);
+      var row = el("div", "ai-row");
+      if (perm === "default") {
+        var ask = el("button", "btn primary", "Allow notifications"); ask.type = "button";
+        ask.onclick = function () { Notification.requestPermission().then(function () { scheduleRemind(); render(); }); };
+        row.appendChild(ask);
+      }
+      if (perm !== "denied") {
+        var tb = el("button", "btn", "Send a test"); tb.type = "button";
+        tb.onclick = function () {
+          var go = function () {
+            if (Notification.permission !== "granted") { render(); return; }
+            notify(remindText(leftToday())).then(function (ok) {
+              toast(ok ? "Test sent. Nothing showed up? Check your Mac's Focus / Do Not Disturb, and System Settings › Notifications for your browser." : "This browser wouldn't show it");
+            });
+          };
+          if (Notification.permission === "default") Notification.requestPermission().then(go); else go();
+        };
+        row.appendChild(tb);
+      }
+      sec.appendChild(row);
     }
     return sec;
   }
