@@ -5193,11 +5193,21 @@ input.pdate { max-width: 220px; }
     function Size(w, h) { this.width = w; this.height = h; }
     function Point(x, y) { this.x = x; this.y = y; }
     function Rect(x, y, w, h) { this.x = x; this.y = y; this.w = w; this.h = h; }
-    function Path() { this.pts = []; } Path.prototype.addLines = function (p) { this.pts = p; };
+    function Path() { this.pts = []; this.rr = []; }
+    Path.prototype.addLines = function (p) { this.pts = p; };
+    Path.prototype.addRoundedRect = function (r, rx) { this.rr.push([r, rx]); };
     function DrawContext() { this.ops = []; }
     DrawContext.prototype = {
       addPath: function (p) { this.p = p; }, setStrokeColor: function (c) { this.sc = c; }, setLineWidth: function (w) { this.lw = w; }, setFillColor: function (c) { this.fc = c; },
-      strokePath: function () { this.ops.push('<polyline fill="none" stroke="' + css(this.sc) + '" stroke-width="' + this.lw + '" points="' + this.p.pts.map(function (q) { return q.x + "," + q.y; }).join(" ") + '"/>'); },
+      strokePath: function () {
+        var sc = css(this.sc), lw = this.lw, ops = this.ops;
+        if (this.p.rr.length) { this.p.rr.forEach(function (q) { ops.push('<rect fill="none" stroke="' + sc + '" stroke-width="' + lw + '" x="' + q[0].x + '" y="' + q[0].y + '" width="' + q[0].w + '" height="' + q[0].h + '" rx="' + q[1] + '"/>'); }); return; }
+        ops.push('<polyline fill="none" stroke="' + sc + '" stroke-width="' + lw + '" points="' + this.p.pts.map(function (q) { return q.x + "," + q.y; }).join(" ") + '"/>');
+      },
+      fillPath: function () {
+        var fc = css(this.fc), ops = this.ops;
+        this.p.rr.forEach(function (q) { ops.push('<rect fill="' + fc + '" x="' + q[0].x + '" y="' + q[0].y + '" width="' + q[0].w + '" height="' + q[0].h + '" rx="' + q[1] + '"/>'); });
+      },
       fillEllipse: function (r) { this.ops.push('<ellipse fill="' + css(this.fc) + '" cx="' + (r.x + r.w / 2) + '" cy="' + (r.y + r.h / 2) + '" rx="' + r.w / 2 + '" ry="' + r.h / 2 + '"/>'); },
       fillRect: function (r) { this.ops.push('<rect fill="' + css(this.fc) + '" x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '"/>'); },
       getImage: function () { return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + this.size.width + '" height="' + this.size.height + '">' + this.ops.join("") + "</svg>" }; }

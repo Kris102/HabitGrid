@@ -110,32 +110,55 @@ function streakText(it, long) {
   return long ? it.s + " day streak" : it.s + "d";
 }
 
-function cell(stack, it, ch, size) {
-  const c = stack.addStack();
-  c.size = new Size(size, size);
-  c.cornerRadius = Math.max(2, size * 0.26);
-  if (ch === "-") { c.backgroundColor = Color.clear(); return c; }
-  if (ch === "r") {
-    c.backgroundColor = C.empty;
-    c.centerAlignContent();
-    const t = c.addText("•");
-    t.font = Font.boldSystemFont(size * 0.7);
-    t.textColor = new Color(it.c, 0.8);
-    return c;
-  }
+// Squares are drawn into one image per row or grid: hundreds of separate stacks make iOS give up
+// and show a blank widget. Colours are see-through, so the same image works on light and dark.
+const EMPTY_DRAW = new Color("#8E8E93", 0.22);
+function cellColor(it, ch) {
   const lvl = +ch;
-  if (!lvl) { c.backgroundColor = C.empty; return c; }
+  if (!lvl) return EMPTY_DRAW;
   const step = it.m > 4 || it.m < 4 ? Math.max(1, Math.round(lvl / it.m * 4)) : Math.min(lvl, 4);
-  c.backgroundColor = new Color(it.c, LEVEL_ALPHA[Math.min(step, 4)]);
-  return c;
+  return new Color(it.c, LEVEL_ALPHA[Math.min(step, 4)]);
 }
-
+// cells: [{x, y, ch, today}] in grid units; returns an image cols × rows squares big
+function cellsImage(it, cells, cols, rows, size, gap) {
+  const W = cols * size + (cols - 1) * gap, H = rows * size + (rows - 1) * gap;
+  const ctx = new DrawContext();
+  ctx.size = new Size(W, H);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  const r = Math.max(2, size * 0.26);
+  cells.forEach(c => {
+    if (c.ch === "-") return;
+    const x = c.x * (size + gap), y = c.y * (size + gap);
+    const p = new Path();
+    p.addRoundedRect(new Rect(x, y, size, size), r, r);
+    ctx.addPath(p);
+    ctx.setFillColor(c.ch === "r" ? EMPTY_DRAW : cellColor(it, c.ch));
+    ctx.fillPath();
+    if (c.ch === "r") {   // a rest day inside a met week: a dot
+      const d = size * 0.34;
+      ctx.setFillColor(new Color(it.c, 0.8));
+      ctx.fillEllipse(new Rect(x + (size - d) / 2, y + (size - d) / 2, d, d));
+    }
+    if (c.today) {
+      const q = new Path();
+      q.addRoundedRect(new Rect(x + 0.75, y + 0.75, size - 1.5, size - 1.5), r, r);
+      ctx.addPath(q);
+      ctx.setStrokeColor(new Color("#8E8E93", 0.95));
+      ctx.setLineWidth(1.5);
+      ctx.strokePath();
+    }
+  });
+  return { img: ctx.getImage(), W: W, H: H };
+}
+function placeImage(parent, o) {
+  const im = parent.addImage(o.img);
+  im.imageSize = new Size(o.W, o.H);
+  return im;
+}
 function strip(parent, it, n, size, gap) {
-  const s = parent.addStack();
-  s.layoutHorizontally();
-  s.spacing = gap;
-  it.d.slice(-n).split("").forEach(ch => cell(s, it, ch, size));
-  return s;
+  const cells = it.d.slice(-n).split("").map((ch, i) => ({ x: i, y: 0, ch: ch }));
+  return placeImage(parent, cellsImage(it, cells, cells.length, 1, size, gap));
 }
 
 function header(w, data, small) {
@@ -252,21 +275,12 @@ function buildLarge(w, data) {
 
 /* ---- grid layout: squares like the app, one column per week, Sunday on top ---- */
 function weekGrid(parent, it, weeks, size, gap) {
-  const g = parent.addStack();
-  g.layoutHorizontally();
-  g.spacing = gap;
-  const dow = new Date().getDay(), d = it.d;
-  for (let c = 0; c < weeks; c++) {
-    const col = g.addStack();
-    col.layoutVertically();
-    col.spacing = gap;
-    for (let r = 0; r < 7; r++) {
-      const back = (weeks - 1 - c) * 7 + (dow - r);   // days before today
-      const x = cell(col, it, back < 0 || back >= d.length ? "-" : d[d.length - 1 - back], size);
-      if (back === 0) { x.borderColor = C.ink2; x.borderWidth = 1.5; }   // today
-    }
+  const dow = new Date().getDay(), d = it.d, cells = [];
+  for (let c = 0; c < weeks; c++) for (let r = 0; r < 7; r++) {
+    const back = (weeks - 1 - c) * 7 + (dow - r);   // days before today
+    cells.push({ x: c, y: r, ch: back < 0 || back >= d.length ? "-" : d[d.length - 1 - back], today: back === 0 });
   }
-  return g;
+  return placeImage(parent, cellsImage(it, cells, weeks, 7, size, gap));
 }
 // The largest squares that fit a box W wide and H tall (7 rows), and how many weeks then fit across.
 function fitGrid(W, H, maxWeeks) {
