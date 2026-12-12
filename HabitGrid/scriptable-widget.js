@@ -516,12 +516,48 @@ function errorWidget(msg) {
   return w;
 }
 
+// Daily reminder (Settings › Reminders in the app): each refresh re-plans the notification from the
+// latest data, for today if something is still left, and for tomorrow in case the widget doesn't run
+// again before then.
+async function planReminder(feed) {
+  if (typeof Notification === "undefined" || typeof Notification.allPending !== "function") return;
+  const ID = "habitgrid-remind";
+  const pend = await Notification.allPending();
+  const old = pend.map(n => n.identifier).filter(id => String(id).indexOf(ID) === 0);
+  if (old.length) Notification.removePending(old);
+  const at = String(feed.remind || "");
+  if (!/^\d\d:\d\d$/.test(at)) return;
+  const hh = +at.slice(0, 2), mm = +at.slice(3);
+  const now = new Date(), fresh = feed.today === isoDay(now);
+  const list = (feed.habits || []).concat(feed.supps || []);
+  const left = list.filter(it => !(fresh && (it.done || it.off)));
+  const body = n => {
+    const names = left.slice(0, 3).map(it => it.n).join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
+    return n === list.length ? "Nothing logged yet today: " + names : n + " of " + list.length + " left today: " + names;
+  };
+  const plan = async (when, text, tag) => {
+    const n = new Notification();
+    n.identifier = ID + "-" + tag;
+    n.threadIdentifier = ID;
+    n.title = "HabitGrid";
+    n.body = text;
+    if (feed.url) n.openURL = feed.url;
+    n.setTriggerDate(when);
+    await n.schedule();
+  };
+  const t = new Date(now); t.setHours(hh, mm, 0, 0);
+  if (t > now && left.length) await plan(t, body(left.length), "today");
+  const tm = new Date(now); tm.setDate(tm.getDate() + 1); tm.setHours(hh, mm, 0, 0);
+  if (list.length) await plan(tm, "Time to check in: " + list.length + (list.length === 1 ? " habit" : " habits") + " to log today", "next");
+}
+
 async function main() {
   const family = config.widgetFamily || "medium";
   let w;
   try {
     if (CONFIG.key.indexOf("__") === 0) throw new Error("Copy this script from HabitGrid › cloud button › Home-screen widget.");
     const feed = await loadFeed();
+    try { await planReminder(feed); } catch (e) {}
     if (!String(args.widgetParameter || "").trim() && feed.cfg) { P = parseParam(feed.cfg); C = makeC(); }
     const data = catchUp(feed);
     w = new ListWidget();

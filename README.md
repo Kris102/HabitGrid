@@ -51,7 +51,7 @@ Three layouts (**list**, **grid** and **ring**) in light, dark or pure black, at
 
 ## 📊 Insights
 
-Your 30-day rate against the 30 days before, perfect days, best streak, your strongest and weakest weekdays, month-by-month trends, and habits you tend to skip together.
+A weekly review, trend lines you can hover, a share-of-check-ins donut, your 30-day rate against the 30 days before, perfect days, best streak, your strongest and weakest weekdays, month-by-month trends, and habits you tend to skip together.
 
 <p align="center">
   <img src="docs/desktop-insights.png" alt="Insights: rate tiles, weekday bars, month bars, a per-habit table" width="100%">
@@ -68,6 +68,9 @@ Your 30-day rate against the 30 days before, perfect days, best streak, your str
 | 🖨️ **Paper tracker** | Print a monthly sheet, fill it in by hand, photograph it, and HabitGrid reads the marks. |
 | ☁️ **Cloud sync** | Sign in with Google to sync across devices, with automatic cloud backups. |
 | ↕️ **Reorder** | Cards jiggle like iPhone icons. Drag them, then tap ✓. |
+| 📝 **Day notes** | Right-click a square (⌥-click on a Mac, hold on a phone) to add a note. Mark a sick or travel day **excused** so it doesn't break your streak. |
+| ✦ **Ask an AI** | One tap copies your habits, targets, streaks, notes and insights as text, ready to paste into ChatGPT, Claude or Gemini for suggestions. |
+| 🔔 **Reminders** | A daily nudge at the time you pick, only when something's still left. Sent by the iPhone widget, or by the open tab on a computer. |
 | ⚙️ **Make it yours** | Show or hide month labels, day labels, stats and the Today buttons. Undo on every change. |
 
 <p align="center">

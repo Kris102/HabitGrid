@@ -173,7 +173,7 @@ html.demo .data-panel { display: none; }
 .seg button:disabled { opacity: .35; cursor: default; }
 
 /* fields: filled, no outline, 16px so iOS never zooms */
-input[type="text"], input[type="date"], input[type="month"], input[type="number"], textarea {
+input[type="text"], input[type="date"], input[type="month"], input[type="number"], input[type="time"], textarea {
   font-family: var(--font); font-size: 16px; background: var(--fill); color: var(--ink);
   border: 0; border-radius: var(--r-ctl); padding: 10px 12px; color-scheme: inherit;
 }
@@ -221,6 +221,14 @@ button.chip:hover { color: var(--tint); }
 .masthead .seg button { font-size: 15px; }
 /* toolbar order on wide screens: year arrows, weeks, views, Manage, Archive, Reorder, Print, +, theme */
 .tb-more { display: contents; }
+.edit-menu { position: relative; display: inline-flex; }
+.edit-btn { gap: 6px; }
+.edit-caret { font-size: 10px; opacity: .7; }
+.edit-pop { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 190px; flex-direction: column; gap: 4px; padding: 6px;
+  background: var(--glass, var(--panel)); border: .5px solid var(--hairline); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.28);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); }
+.edit-menu.open .edit-pop { display: flex; }
+.edit-pop .btn { justify-content: flex-start; width: 100%; }
 .masthead-right > .year-nav { order: -2; }
 .tb-more > .wseg { order: -1; }
 .tb-more > .theme-tog { order: 10; }
@@ -412,6 +420,8 @@ button.chip:hover { color: var(--tint); }
     -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
   }
   .tb-more.open { display: flex; }
+  .edit-menu, .edit-pop { display: contents !important; }
+  .edit-btn { display: none !important; }
   .tb-more > * { order: 0 !important; }
   .tb-more .btn { justify-content: flex-start; width: 100%; gap: 8px; }
   .tb-more .seg { display: flex; }
@@ -800,6 +810,47 @@ input.pdate { max-width: 220px; }
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 0; padding: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
 .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink-2); }
 .hex { width: 96px !important; text-transform: lowercase; }
+/* insights: AI copy + weekly review */
+.ins-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: -4px; }
+.ai-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ai-btn svg { color: var(--tint); }
+.ai-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.week-rev .ins-ph { margin-bottom: 10px; }
+.wr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; }
+.wr-item { min-width: 0; }
+.wr-k { font-size: 12px; color: var(--ink-3); }
+.wr-v { display: flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 650; margin: 2px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wr-v i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.wr-v.up { color: #34c759; } .wr-v.down { color: var(--danger); }
+.wr-s { font-size: 12px; color: var(--ink-2); }
+@media (max-width: 600px) { .wr-grid { grid-template-columns: 1fr 1fr; } .wr-v { font-size: 16px; } .ins-actions { justify-content: stretch; } .ins-actions .btn { flex: 1; justify-content: center; } }
+.remind-time { width: auto; padding: 7px 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.remind-time:disabled { opacity: .45; }
+/* day menu */
+.day-menu { font-family: var(--font); font-size: 14px; line-height: 1.35; position: fixed; z-index: 60; width: 300px; background: var(--panel); color: var(--ink); border-radius: 16px; padding: 12px; display: grid; gap: 10px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.35), 0 0 0 .5px var(--hairline-2); }
+.dm-head { display: flex; align-items: center; gap: 10px; }
+.dm-head > i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.dm-head > div { flex: 1; min-width: 0; display: grid; }
+.dm-head b { font-size: 15px; }
+.dm-head span { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dm-lvl { font-size: 13px; color: var(--ink-2); }
+.dm-grp { display: flex; gap: 6px; }
+.dm-grp .btn { padding: 5px 10px; font-size: 13px; }
+.dm-note { width: 100%; box-sizing: border-box; resize: vertical; min-height: 56px; font: inherit; font-size: 14px; color: var(--ink); background: var(--fill); border: 0; border-radius: 10px; padding: 8px 10px; outline: none; }
+.dm-note:focus-visible { box-shadow: 0 0 0 2px var(--tint); }
+.dm-x { align-items: flex-start; }
+.dm-x > span:last-child { display: grid; gap: 1px; font-size: 14px; }
+.dm-x small { font-size: 12px; color: var(--ink-3); }
+.dm-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.dm-foot .danger { margin-right: auto; }
+@media (max-width: 600px) {
+  .day-menu { left: 10px; right: 10px; width: auto; bottom: calc(env(safe-area-inset-bottom) + 96px); padding: 16px; border-radius: 20px; }
+  .dm-note { font-size: 16px; }
+}
+.cell.noted { position: relative; }
+.cell.noted::after { content: ""; position: absolute; top: 12%; right: 12%; width: 28%; height: 28%; max-width: 6px; max-height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45); }
 .round-tick { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; position: relative; justify-self: start; user-select: none; }
 .round-tick[hidden] { display: none; }
 .round-tick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
@@ -1195,17 +1246,20 @@ input.pdate { max-width: 220px; }
   var CARD_KEY = "habitgrid.cardui";
   var CARD_BITS = [["today", "Today buttons", "The row of habit buttons above the cards"], ["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
   function cardHidden() { try { return JSON.parse(localStorage.getItem(CARD_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  // stored as { key: true (hidden) | false (shown) }; the Today buttons start hidden on wide screens,
+  // where each card already has its own tick
+  function isHid(key) { var v = cardHidden()[key]; return v === true || (v === undefined && key === "today" && !isPhone()); }
   function applyCardUI() {
-    var hid = cardHidden(), de = document.documentElement;
-    CARD_BITS.forEach(function (b) { if (hid[b[0]]) de.setAttribute("data-hide-" + b[0], ""); else de.removeAttribute("data-hide-" + b[0]); });
+    var de = document.documentElement;
+    CARD_BITS.forEach(function (b) { if (isHid(b[0])) de.setAttribute("data-hide-" + b[0], ""); else de.removeAttribute("data-hide-" + b[0]); });
   }
   function cardSwitch(key) {
     var lab = el("label", "glow-sw");
     var inp = document.createElement("input");
-    inp.type = "checkbox"; inp.checked = !cardHidden()[key];
+    inp.type = "checkbox"; inp.checked = !isHid(key);
     inp.setAttribute("role", "switch");
     inp.onchange = function () {
-      var hid = cardHidden(); if (inp.checked) delete hid[key]; else hid[key] = true;
+      var hid = cardHidden(); hid[key] = !inp.checked;
       try { localStorage.setItem(CARD_KEY, JSON.stringify(hid)); } catch (e) {}
       applyCardUI();
     };
@@ -1255,7 +1309,7 @@ input.pdate { max-width: 220px; }
 
   /* ---------- storage ---------- */
   function serialize() {
-    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets, wcfg: state.wcfg || "" });
+    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets, wcfg: state.wcfg || "", remind: state.remind || null });
   }
   /* ---------- undo ---------- */
   // Every data change goes through scheduleSave, so that is where the previous state is remembered.
@@ -1377,6 +1431,7 @@ input.pdate { max-width: 220px; }
     if (Array.isArray(d.targets)) state.targets = d.targets;
     if (Array.isArray(d.sheets)) state.sheets = d.sheets;
     if (typeof d.wcfg === "string") { state.wcfg = d.wcfg; wpick = null; }
+    if (d.remind && typeof d.remind === "object") { state.remind = d.remind; scheduleRemind(); }
     if (d.fcfg && typeof d.fcfg === "object") state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
     if (state.editing && !findHabit(state.editing)) state.editing = null;
   }
@@ -1403,6 +1458,17 @@ input.pdate { max-width: 220px; }
   // h.perWeek 1-6 = "N days a week" (weeks run Sunday to Saturday, like the grid columns). Missing or 7 = daily.
   function perWeek(h) { var n = +h.perWeek; return n >= 1 && n <= 6 ? n : 7; }
   function isWeekly(h) { return !isSupp(h) && perWeek(h) < 7; }
+  // Day notes live in h.notes[day] = { t: "text", x: 1 }. x marks the day excused (sick, travelling):
+  // a skipped excused day neither breaks a streak nor counts against a rate.
+  function noteOf(h, k) { return (h.notes && h.notes[k]) || null; }
+  function isExcused(h, k) { var n = noteOf(h, k); return !!(n && n.x) && !isDone(h, k); }
+  function excusedIn(h, a, b) {
+    var n = 0;
+    if (h.notes) for (var k in h.notes) if (k >= a && k <= b && k >= h.start && isExcused(h, k)) n++;
+    return n;
+  }
+  // a weekly target can't ask for more days than the week had left after excused ones
+  function weekNeed(h, wk) { return Math.min(perWeek(h), 7 - excusedIn(h, wk, iso(addDays(parseISO(wk), 6)))); }
   function weekOf(key) { var d = parseISO(key); return iso(addDays(d, -d.getDay())); }
   function weekCounts(h) {
     var out = {};
@@ -1410,36 +1476,44 @@ input.pdate { max-width: 220px; }
     return out;
   }
   // Streak in weeks that hit the target. This week only adds once it is met; until then it doesn't break the run.
+  // An excused-out week (nothing left to ask for) is skipped: it neither adds nor breaks.
   function weekStreaks(h) {
     var need = perWeek(h), wc = weekCounts(h), cur = 0, best = 0, run = 0;
     var thisWeek = weekOf(today()), startWeek = weekOf(h.start);
+    function met(wk) { var n = weekNeed(h, wk); return n <= 0 ? null : (wc[wk] || 0) >= n; }
     var w = parseISO(thisWeek);
-    if ((wc[thisWeek] || 0) < need) w = addDays(w, -7);
-    while (iso(w) >= startWeek && (wc[iso(w)] || 0) >= need) { cur++; w = addDays(w, -7); }
-    var weeks = Object.keys(wc).sort();
-    for (var i = 0; i < weeks.length; i++) {
-      if (wc[weeks[i]] < need) { run = 0; continue; }
-      var prev = i > 0 ? weeks[i - 1] : null;
-      run = prev && wc[prev] >= need && iso(addDays(parseISO(prev), 7)) === weeks[i] ? run + 1 : 1;
-      if (run > best) best = run;
+    if (met(thisWeek) !== true) w = addDays(w, -7);
+    while (iso(w) >= startWeek) { var m = met(iso(w)); if (m === false) break; if (m) cur++; w = addDays(w, -7); }
+    for (var x = parseISO(startWeek); iso(x) <= thisWeek; x = addDays(x, 7)) {
+      var mm = met(iso(x));
+      if (mm === null) continue;
+      if (mm) { run++; if (run > best) best = run; } else if (iso(x) !== thisWeek) run = 0;
     }
-    return { current: cur, best: Math.max(best, cur), unit: "wk", thisWeek: wc[thisWeek] || 0, need: need };
+    var nw = weekNeed(h, thisWeek);
+    return { current: cur, best: Math.max(best, cur), unit: "wk", thisWeek: wc[thisWeek] || 0, need: nw > 0 ? nw : need };
   }
   function streakFor(h) { return isWeekly(h) ? weekStreaks(h) : Object.assign(streaks(h), { unit: "day" }); }
 
+  // Excused days are stepped over: they don't add to a run and don't end it.
   function streaks(h) {
     var keys = Object.keys(h.log).filter(function (k) { return isDone(h, k); }).sort();
     if (!keys.length) return { current: 0, best: 0 };
-    var best = 1, run = 1;
-    for (var i = 1; i < keys.length; i++) {
-      var prev = parseISO(keys[i - 1]), cur = parseISO(keys[i]);
-      run = Math.round((cur - prev) / 86400000) === 1 ? run + 1 : 1;
-      if (run > best) best = run;
+    var best = 0, run = 0, t = today();
+    for (var d = parseISO(keys[0]); iso(d) <= t; d = addDays(d, 1)) {
+      var k = iso(d);
+      if (isDone(h, k)) { run++; if (run > best) best = run; }
+      else if (!isExcused(h, k) && k !== t) run = 0;
     }
     var current = 0, cursor = new Date();
     if (!isDone(h, iso(cursor))) cursor = addDays(cursor, -1);
-    while (isDone(h, iso(cursor))) { current++; cursor = addDays(cursor, -1); }
-    return { current: current, best: best };
+    for (;;) {
+      var ck = iso(cursor);
+      if (ck < h.start) break;
+      if (isDone(h, ck)) current++;
+      else if (!isExcused(h, ck)) break;
+      cursor = addDays(cursor, -1);
+    }
+    return { current: current, best: Math.max(best, current) };
   }
 
   /* ---------- grid model ---------- */
@@ -1524,13 +1598,16 @@ input.pdate { max-width: 220px; }
         cell.dataset.date = key;
         cell.dataset.habit = h.id;
         // a day off inside a week that already hit its target: a dot, not a gap
-        var rest = weekly && !lvl && key <= t && (wc[weekOf(key)] || 0) >= need;
-        if (rest) {
-          cell.className += " rest";
-          cell.style.setProperty("--dot", h.color);
+        var exc = !lvl && isExcused(h, key), nt = noteOf(h, key), wn = weekly ? weekNeed(h, weekOf(key)) : 0;
+        var rest = !exc && weekly && !lvl && key <= t && wn > 0 && (wc[weekOf(key)] || 0) >= wn;
+        if (rest || exc) {
+          cell.className += exc ? " rest excused" : " rest";
+          cell.style.setProperty("--dot", exc ? "var(--ink-3)" : h.color);
           cell.style.backgroundImage = "radial-gradient(circle, var(--dot) 0 var(--dot-r), transparent calc(var(--dot-r) + .7px))";
         }
-        cell.title = prettyDate(key) + " — " + (lvl ? (isSupp(h) ? lvl + " of " + doses(h) + (doses(h) === 1 ? " dose" : " doses") : lvl + "×") : rest ? "rest day (weekly target met)" : "nothing logged");
+        if (nt && nt.t) cell.className += " noted";
+        cell.title = prettyDate(key) + " — " + (lvl ? (isSupp(h) ? lvl + " of " + doses(h) + (doses(h) === 1 ? " dose" : " doses") : lvl + "×") : exc ? "excused" : rest ? "rest day (weekly target met)" : "nothing logged") +
+          (nt && nt.t ? " · “" + nt.t + "”" : "") + "\nRight-click (⌥-click, or hold on a phone) for a note";
         cell.setAttribute("aria-label", h.name + ", " + cell.title);
       }
       weeks.appendChild(cell);
@@ -1544,6 +1621,7 @@ input.pdate { max-width: 220px; }
   var renderedDay = "";
   function render() {
     renderedDay = today();
+    applyCardUI();
     var root = document.getElementById("root");
     var oldBody = root.querySelector(".drawer-body");
     var keepScroll = oldBody ? oldBody.scrollTop : 0;
@@ -1717,11 +1795,27 @@ input.pdate { max-width: 220px; }
     });
     m.appendChild(seg);
 
+    // Manage, Archive and Reorder share one Edit menu on wide screens (they sit in the ⋯ menu on phones)
+    var edm = el("div", "edit-menu"), edp = el("div", "edit-pop");
+    var edb = el("button", "btn edit-btn" + (state.manage || state.archiveOpen ? " primary" : ""), "Edit");
+    edb.type = "button"; edb.setAttribute("aria-haspopup", "true"); edb.setAttribute("aria-expanded", "false");
+    edb.appendChild(el("span", "edit-caret", "▾"));
+    edb.onclick = function (e) {
+      e.stopPropagation();
+      var open = !edm.classList.contains("open");
+      edm.classList.toggle("open", open); edb.setAttribute("aria-expanded", open);
+      if (open) {
+        var away = function (ev) { if (!edm.contains(ev.target)) { edm.classList.remove("open"); edb.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); } };
+        document.addEventListener("pointerdown", away, true);
+      }
+    };
+    edm.appendChild(edb); edm.appendChild(edp);
+    more.appendChild(edm);
     var mb = el("button", "btn", "Manage");
     mb.setAttribute("aria-pressed", state.manage);
     mb.title = "Turn on to reveal archive controls on each habit";
     mb.onclick = function () { state.manage = !state.manage; if (!state.manage) state.editing = null; render(); };
-    more.appendChild(mb);
+    if (state.manage) { mb.textContent = "✓ Done managing"; mb.className = "btn primary"; more.insertBefore(mb, edm); } else edp.appendChild(mb);
 
     var nArch = archivedHabits().length;
     var ab = el("button", "btn" + (state.archiveOpen ? " primary" : ""), "Archive");
@@ -1729,13 +1823,13 @@ input.pdate { max-width: 220px; }
     ab.title = "View archived habits, or archive current ones";
     if (nArch) ab.appendChild(el("span", "badge", String(nArch)));
     ab.onclick = function () { openArchive(); };
-    more.appendChild(ab);
+    edp.appendChild(ab);
 
     if (active().length > 1) {
       var rb = el("button", "btn" + (state.reordering ? " primary" : ""), state.reordering ? "✓ Done" : "⇅ Reorder");
       rb.title = state.reordering ? "Save this order" : "Drag the cards into the order you want";
       rb.onclick = function () { if (state.reordering) endReorder(true); else startReorder(); };
-      more.appendChild(rb);
+      if (state.reordering) more.insertBefore(rb, edm); else edp.appendChild(rb);
     }
 
     var addm = el("button", "btn mob-only");
@@ -1871,7 +1965,8 @@ input.pdate { max-width: 220px; }
   function rateIn(h, a, b) {
     if (h.start > a) a = h.start;
     if (a > b) return null;
-    var days = Math.round((parseISO(b) - parseISO(a)) / 86400000) + 1, done = 0;
+    var days = Math.round((parseISO(b) - parseISO(a)) / 86400000) + 1 - excusedIn(h, a, b), done = 0;
+    if (days <= 0) return null;
     for (var k in h.log) if (k >= a && k <= b && isDone(h, k)) done++;
     var need = isWeekly(h) ? perWeek(h) * days / 7 : days;
     return { done: done, need: need, r: Math.min(1, need ? done / need : 0) };
@@ -1883,24 +1978,212 @@ input.pdate { max-width: 220px; }
   }
   function pctTxt(r) { return r == null ? "–" : Math.round(r * 100) + "%"; }
 
+  // ---- weekly review: the last full week (Sun–Sat) against the one before ----
+  function weeklyReview(act) {
+    var sun = parseISO(weekOf(today()));
+    var a = iso(addDays(sun, -7)), b = iso(addDays(sun, -1)), pa = iso(addDays(sun, -14)), pb = iso(addDays(sun, -8));
+    var rows = act.map(function (h) { var x = rateIn(h, a, b), y = rateIn(h, pa, pb); return { h: h, r: x ? x.r : null, p: y ? y.r : null }; })
+      .filter(function (r) { return r.r != null; });
+    if (!rows.length) return null;
+    var best = rows.slice().sort(function (p, q) { return q.r - p.r; })[0];
+    var slip = rows.filter(function (r) { return r.p != null && r.r < r.p; }).sort(function (p, q) { return (p.r - p.p) - (q.r - q.p); })[0] || null;
+    var sk = act.map(function (h) { return { h: h, s: streakFor(h) }; }).filter(function (x) { return x.s.current > 0; });
+    var chase = sk.filter(function (x) { return x.s.best > x.s.current; }).sort(function (p, q) { return (p.s.best - p.s.current) - (q.s.best - q.s.current); })[0] || null;
+    var record = sk.filter(function (x) { return x.s.best === x.s.current && x.s.current >= 3; }).sort(function (p, q) { return q.s.current - p.s.current; })[0] || null;
+    return { a: a, b: b, overall: pooled(act, a, b), prev: pooled(act, pa, pb), best: best, slip: slip, chase: chase, record: record };
+  }
+  function weeklyPanel(box, act) {
+    var wr = weeklyReview(act);
+    if (!wr) return;
+    var p = el("section", "ins-panel week-rev");
+    var hd = el("div", "ins-ph");
+    hd.appendChild(el("h3", null, "Last week"));
+    hd.appendChild(el("span", null, md(wr.a) + " – " + md(wr.b)));
+    p.appendChild(hd);
+    var g = el("div", "wr-grid");
+    function item(k, v, sub, color, cls) {
+      var it = el("div", "wr-item");
+      it.appendChild(el("div", "wr-k", k));
+      var vv = el("div", "wr-v" + (cls ? " " + cls : ""));
+      if (color) { var dot = el("i"); dot.style.background = color; vv.appendChild(dot); }
+      vv.appendChild(document.createTextNode(v));
+      it.appendChild(vv);
+      if (sub) it.appendChild(el("div", "wr-s", sub));
+      g.appendChild(it);
+    }
+    var d = wr.overall != null && wr.prev != null ? Math.round((wr.overall - wr.prev) * 100) : null;
+    item("Done overall", pctTxt(wr.overall), d == null ? "" : (d >= 0 ? "▲ " : "▼ ") + Math.abs(d) + " pts vs the week before", null, d == null ? "" : d >= 0 ? "up" : "down");
+    item("Best", wr.best.h.name, pctTxt(wr.best.r) + " of its target", wr.best.h.color);
+    if (wr.slip) item("Slipped", wr.slip.h.name, pctTxt(wr.slip.r) + ", down from " + pctTxt(wr.slip.p), wr.slip.h.color);
+    else item("Slipped", "Nothing", "no habit did worse than the week before");
+    if (wr.chase) item("Closest to a record", wr.chase.h.name, wr.chase.s.current + " now, best " + wr.chase.s.best + " · " + (wr.chase.s.best - wr.chase.s.current + 1) + " more " + (wr.chase.s.unit === "wk" ? "weeks" : "days") + " to beat it", wr.chase.h.color);
+    else if (wr.record) item("On a record run", wr.record.h.name, wr.record.s.current + " " + (wr.record.s.unit === "wk" ? "weeks" : "days") + ", its best ever", wr.record.h.color);
+    p.appendChild(g);
+    box.appendChild(p);
+  }
+
+  // ---- copy for an AI chat: everything the app knows, as plain text ----
+  function copyText(txt, what) {
+    function ok() { toast(what + " copied. Paste it into ChatGPT, Claude or Gemini."); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = txt; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); ok(); } catch (e) { toast("Couldn't copy: your browser blocked it"); }
+      ta.remove();
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(ok, fallback); else fallback();
+  }
+  function daysAgoText(k) { var n = Math.round((parseISO(today()) - parseISO(k)) / 86400000); return n + (n === 1 ? " day" : " days"); }
+  function targetText(h) {
+    if (isSupp(h)) return doses(h) + (doses(h) === 1 ? " dose" : " doses") + " a day";
+    return isWeekly(h) ? perWeek(h) + "× a week (weeks run Sun–Sat)" : "every day";
+  }
+  // one character per day, oldest first
+  function dayString(h, n) {
+    var out = "", now = new Date();
+    for (var i = n - 1; i >= 0; i--) {
+      var k = iso(addDays(now, -i)), lvl = h.log[k] || 0;
+      if (k < h.start) out += "-";
+      else if (lvl && isDone(h, k)) out += isSupp(h) ? "#" : String(Math.min(lvl, 9));
+      else if (lvl) out += "+";
+      else if (isExcused(h, k)) out += "e";
+      else if (isWeekly(h) && (weekCounts(h)[weekOf(k)] || 0) >= weekNeed(h, weekOf(k))) out += "r";
+      else out += ".";
+    }
+    return out;
+  }
+  function habitBlock(h, i) {
+    var y = iso(addDays(new Date(), -1)), a30 = iso(addDays(new Date(), -30)), p30a = iso(addDays(new Date(), -60)), p30b = iso(addDays(new Date(), -31));
+    var r = rateIn(h, a30, y), rp = rateIn(h, p30a, p30b), s = streakFor(h), unit = s.unit === "wk" ? "weeks" : "days";
+    var L = [];
+    L.push((i + 1) + ". " + h.name + (h.note ? " — what counts as done: “" + h.note + "”" : ""));
+    L.push("   - Target: " + targetText(h));
+    L.push("   - Tracking since " + prettyDate(h.start) + " (" + daysAgoText(h.start) + ")");
+    if (!h.archived) {
+      L.push("   - Streak: " + s.current + " " + unit + " (best " + s.best + ")" + (s.unit === "wk" ? "; this week " + s.thisWeek + " of " + s.need : ""));
+      if (r) L.push("   - Last 30 days: " + pctTxt(r.r) + " of the target (" + r.done + " days done)" + (rp ? "; the 30 days before: " + pctTxt(rp.r) : ""));
+      L.push("   - Today: " + (isDone(h, today()) ? "done" : (h.log[today()] ? "partly done" : "not yet")));
+      L.push("   - Last 28 days, oldest → today: " + dayString(h, 28));
+    }
+    if (isSupp(h)) {
+      var si = stockInfo(h);
+      if (si) L.push("   - Stock: " + si.left + " left, about " + si.days + " days" + (si.low ? " (running low)" : ""));
+    } else L.push("   - Offered in the focus timer: " + (focusOff(h) ? "no" : "yes"));
+    var notes = h.notes ? Object.keys(h.notes).filter(function (k) { return k >= a30; }).sort() : [];
+    if (notes.length) L.push("   - Notes, last 30 days: " + notes.map(function (k) { var n = h.notes[k]; return md(k) + (n.x ? " (excused)" : "") + (n.t ? " “" + n.t + "”" : ""); }).join("; "));
+    return L.join("\n");
+  }
+  var AI_LEGEND = "Day codes: 1–4 = done (the number is how many times I logged it), # = all doses taken, + = partly done, . = missed, e = excused (sick/travelling), r = rest day (the weekly target was already met), - = not tracking yet.";
+  function habitsForAI() {
+    var habits = state.habits.filter(function (h) { return !h.archived && kindOf(h) === "habit"; });
+    var supps = state.habits.filter(function (h) { return !h.archived && kindOf(h) === "supp"; });
+    var arch = state.habits.filter(function (h) { return h.archived; });
+    var out = ["# My habits (from HabitGrid, " + prettyDate(today()) + ")", "",
+      "I track my habits in HabitGrid, a heatmap habit tracker. Here is everything I'm tracking, with each target and my recent record. " +
+      "Please suggest how to improve: targets that look too easy or too hard, habits to pair or schedule differently, what to add or drop, and how to protect my streaks.", "",
+      AI_LEGEND, ""];
+    if (habits.length) out.push("## Habits", habits.map(habitBlock).join("\n\n"), "");
+    if (supps.length) out.push("## Supplements", supps.map(habitBlock).join("\n\n"), "");
+    if (arch.length) out.push("## Archived (no longer tracking)", arch.map(function (h) { return "- " + h.name + (h.note ? " (“" + h.note + "”)" : "") + ", " + targetText(h) + ", started " + prettyDate(h.start); }).join("\n"), "");
+    return out.join("\n").trim() + "\n";
+  }
+  function insightsForAI() {
+    var act = state.habits.filter(function (h) { return !h.archived && kindOf(h) === "habit"; }), now = new Date();
+    var y = iso(addDays(now, -1)), a30 = iso(addDays(now, -30)), p30a = iso(addDays(now, -60)), p30b = iso(addDays(now, -31));
+    var out = ["# My habit insights (from HabitGrid, " + prettyDate(today()) + ")", "",
+      "These are the stats from my habit tracker. Please look for patterns (weak weekdays, slipping habits, habits I skip together) and give me specific, practical recommendations for the next few weeks.", ""];
+    if (!act.length) return out.concat(["I'm not tracking any habits yet."]).join("\n");
+    var r30 = pooled(act, a30, y), rp = pooled(act, p30a, p30b);
+    out.push("## Overall", "- Done in the last 30 days: " + pctTxt(r30) + (rp != null ? " (the 30 days before: " + pctTxt(rp) + ")" : ""));
+    var daily = act.filter(function (h) { return !isWeekly(h); }), perfect = 0, tracked = 0, exc = 0;
+    for (var i = 1; i <= 30; i++) {
+      var k = iso(addDays(now, -i)), live = daily.filter(function (h) { return h.start <= k && !isExcused(h, k); });
+      act.forEach(function (h) { if (isExcused(h, k)) exc++; });
+      if (!live.length) continue;
+      tracked++;
+      if (live.every(function (h) { return isDone(h, k); })) perfect++;
+    }
+    if (daily.length > 1) out.push("- Perfect days (every daily habit done): " + perfect + " of " + tracked);
+    if (exc) out.push("- Excused habit-days in the last 30 days: " + exc);
+    var wr = weeklyReview(act);
+    if (wr) {
+      out.push("", "## Last week (" + md(wr.a) + " – " + md(wr.b) + ")", "- Done overall: " + pctTxt(wr.overall) + (wr.prev != null ? " (the week before: " + pctTxt(wr.prev) + ")" : ""),
+        "- Best: " + wr.best.h.name + " " + pctTxt(wr.best.r));
+      if (wr.slip) out.push("- Slipped most: " + wr.slip.h.name + " " + pctTxt(wr.slip.r) + ", down from " + pctTxt(wr.slip.p));
+    }
+    if (daily.length) {
+      var wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0], names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      for (var j = 1; j <= 84; j++) {
+        var dd = addDays(now, -j), kk = iso(dd);
+        daily.forEach(function (h) { if (h.start <= kk && !isExcused(h, kk)) { wn[dd.getDay()]++; if (isDone(h, kk)) wd[dd.getDay()]++; } });
+      }
+      out.push("", "## By weekday (daily habits, last 12 weeks)", [1, 2, 3, 4, 5, 6, 0].map(function (x) { return names[x] + " " + (wn[x] ? pctTxt(wd[x] / wn[x]) : "–"); }).join(" · "));
+    }
+    var months = [];
+    for (var m = 5; m >= 0; m--) {
+      var ms = new Date(now.getFullYear(), now.getMonth() - m, 1), me = new Date(now.getFullYear(), now.getMonth() - m + 1, 0);
+      var bEnd = m === 0 ? y : iso(me), rr = bEnd >= iso(ms) ? pooled(act, iso(ms), bEnd) : null;
+      if (rr != null) months.push(MONTHS[ms.getMonth()] + " " + pctTxt(rr) + (m === 0 ? " (so far)" : ""));
+    }
+    if (months.length) out.push("", "## By month", months.join(" · "));
+    out.push("", "## Each habit (last 30 days, change vs the 30 before)");
+    act.map(function (h) {
+      var a = rateIn(h, a30, y), b = rateIn(h, p30a, p30b), s = streakFor(h);
+      return { h: h, r: a ? a.r : null, d: a && b ? Math.round((a.r - b.r) * 100) : null, s: s };
+    }).sort(function (p, q) { return (q.r || 0) - (p.r || 0); }).forEach(function (x) {
+      out.push("- " + x.h.name + " (" + targetText(x.h) + "): " + pctTxt(x.r) + (x.d == null ? "" : ", " + (x.d >= 0 ? "+" : "") + x.d + " pts") +
+        "; streak " + x.s.current + " " + (x.s.unit === "wk" ? "wk" : "days") + ", best " + x.s.best);
+    });
+    var pairs = [];
+    if (daily.length > 1) {
+      var miss = {};
+      daily.forEach(function (h) { var set = {}; for (var q = 1; q <= 90; q++) { var kq = iso(addDays(now, -q)); if (h.start <= kq && !isDone(h, kq) && !isExcused(h, kq)) set[kq] = 1; } miss[h.id] = set; });
+      for (var x1 = 0; x1 < daily.length; x1++) for (var x2 = x1 + 1; x2 < daily.length; x2++) {
+        var A = miss[daily[x1].id], B = miss[daily[x2].id], both = 0, either = 0, keys = Object.assign({}, A, B);
+        for (var kz in keys) { either++; if (A[kz] && B[kz]) both++; }
+        if (both >= 5 && both / either >= 0.5) pairs.push(daily[x1].name + " and " + daily[x2].name + ": both skipped on " + both + " days");
+      }
+    }
+    if (pairs.length) out.push("", "## Often skipped together (last 90 days)", pairs.map(function (p) { return "- " + p; }).join("\n"));
+    out.push("", "## Last 28 days of each habit", AI_LEGEND);
+    act.forEach(function (h) { out.push("- " + h.name + ": " + dayString(h, 28)); });
+    return out.join("\n").trim() + "\n";
+  }
+  var SPARK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+  function aiButton(label, fn, what) {
+    var b = el("button", "btn ai-btn"); b.type = "button";
+    b.innerHTML = SPARK_ICON;
+    b.appendChild(el("span", null, label));
+    b.title = "Copies the details as text, ready to paste into an AI chat";
+    b.onclick = function () { copyText(fn(), what); };
+    return b;
+  }
+
   // ---- Insights: trend lines (a rolling completion rate per habit), hover to read a day ----
   var insUI = { range: 30, hidden: {} };
   var TREND_RANGES = [[30, "30 days", 7], [90, "90 days", 7], [365, "Year", 30]];
   function trendSeries(h, now, n, win) {
     var out = [], start = h.start;
     var first = addDays(now, -n - win + 1);   // ends yesterday: today is still in progress
-    var done = [];
-    for (var i = 0; i < n + win - 1; i++) { var k = iso(addDays(first, i)); done.push(k >= start && isDone(h, k) ? 1 : 0); }
-    var sum = 0;
+    var done = [], exc = [];
+    for (var i = 0; i < n + win - 1; i++) {
+      var k = iso(addDays(first, i));
+      done.push(k >= start && isDone(h, k) ? 1 : 0);
+      exc.push(k >= start && isExcused(h, k) ? 1 : 0);
+    }
+    var sum = 0, sumX = 0;
     for (var j = 0; j < done.length; j++) {
-      sum += done[j];
-      if (j >= win) sum -= done[j - win];
+      sum += done[j]; sumX += exc[j];
+      if (j >= win) { sum -= done[j - win]; sumX -= exc[j - win]; }
       if (j < win - 1) continue;
       var dayK = iso(addDays(first, j)), winStart = iso(addDays(first, j - win + 1));
       if (dayK < start) { out.push(null); continue; }
       var a = winStart < start ? start : winStart;
       var days = Math.round((parseISO(dayK) - parseISO(a)) / 86400000) + 1;
       if (days < Math.min(win, 7)) { out.push(null); continue; }   // too few days yet to average
+      days -= sumX;
+      if (days <= 0) { out.push(null); continue; }
       var need = isWeekly(h) ? perWeek(h) * days / 7 : days;
       out.push(Math.min(1, need ? sum / need : 0));
     }
@@ -2094,6 +2377,10 @@ input.pdate { max-width: 220px; }
     var act = active(), now = new Date();
     var box = el("div", "insights");
     if (!act.length) return box;
+    var acts = el("div", "ins-actions");
+    acts.appendChild(aiButton("Copy insights for AI", insightsForAI, "Insights"));
+    acts.appendChild(aiButton("Copy habits for AI", habitsForAI, "Habit list"));
+    box.appendChild(acts);
     var y = iso(addDays(now, -1));          // today is still in progress
     var a30 = iso(addDays(now, -30)), p30a = iso(addDays(now, -60)), p30b = iso(addDays(now, -31));
     var a90 = iso(addDays(now, -90));
@@ -2103,7 +2390,7 @@ input.pdate { max-width: 220px; }
     var daily = act.filter(function (h) { return !isWeekly(h); });
     var perfect = 0, tracked = 0;
     for (var i = 1; i <= 30; i++) {
-      var k = iso(addDays(now, -i)), live = daily.filter(function (h) { return h.start <= k; });
+      var k = iso(addDays(now, -i)), live = daily.filter(function (h) { return h.start <= k && !isExcused(h, k); });
       if (!live.length) continue;
       tracked++;
       if (live.every(function (h) { return isDone(h, k); })) perfect++;
@@ -2121,6 +2408,7 @@ input.pdate { max-width: 220px; }
     tile(pctTxt(r30), "done, last 30 days", delta == null ? "" : (delta >= 0 ? "▲ " : "▼ ") + Math.abs(delta) + " pts vs before", delta == null ? "" : delta >= 0 ? "up" : "down");
     if (daily.length > 1) tile(String(perfect), "perfect days", "all daily ones done, of " + tracked);
     if (best && best.s.current) tile(String(best.s.current), (best.s.unit === "wk" ? "week" : "day") + " streak", best.h.name);
+    weeklyPanel(box, act);
     var top = el("div", "ins-top");
     box.appendChild(top);
     top.appendChild(tiles);
@@ -2164,7 +2452,7 @@ input.pdate { max-width: 220px; }
       var wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
       for (var j = 1; j <= 84; j++) {
         var dd = addDays(now, -j), kk = iso(dd);
-        daily.forEach(function (h) { if (h.start <= kk) { wn[dd.getDay()]++; if (isDone(h, kk)) wd[dd.getDay()]++; } });
+        daily.forEach(function (h) { if (h.start <= kk && !isExcused(h, kk)) { wn[dd.getDay()]++; if (isDone(h, kk)) wd[dd.getDay()]++; } });
       }
       var order = [1, 2, 3, 4, 5, 6, 0], names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
       var data = order.map(function (x) { return { lab: names[x], r: wn[x] ? wd[x] / wn[x] : null, tip: names[x] + ": " + (wn[x] ? wd[x] + " of " + wn[x] + " done" : "no data") }; });
@@ -2226,7 +2514,7 @@ input.pdate { max-width: 220px; }
       var miss = {};
       daily.forEach(function (h) {
         var set = {};
-        for (var q = 1; q <= 90; q++) { var kq = iso(addDays(now, -q)); if (h.start <= kq && !isDone(h, kq)) set[kq] = 1; }
+        for (var q = 1; q <= 90; q++) { var kq = iso(addDays(now, -q)); if (h.start <= kq && !isDone(h, kq) && !isExcused(h, kq)) set[kq] = 1; }
         miss[h.id] = set;
       });
       var pairs = [];
@@ -2496,9 +2784,11 @@ input.pdate { max-width: 220px; }
       if (c.dataset.date > today() || c.dataset.date < h.start) return null;
       return c.dataset.date;
     }
-    stepper(scroll, function (ev) { var d = cellDate(ev.target); if (d) bump(h, d, 1); },
-                    function (ev) { var d = cellDate(ev.target); if (d) bump(h, d, -1); return !!d; });
+    // click logs; right-click, ⌥-click or a long press opens the day's note menu
+    stepper(scroll, function (ev) { var d = cellDate(ev.target); if (!d) return; if (ev.altKey) openDayMenu(h, d, ev); else bump(h, d, 1); },
+                    function (ev) { var d = cellDate(ev.target); if (d) openDayMenu(h, d, ev); return !!d; });
     scroll.addEventListener("keydown", function (ev) {
+      if (ev.key === "n" || ev.key === "N") { var dn = cellDate(ev.target); if (dn) { ev.preventDefault(); openDayMenu(h, dn, ev); } return; }
       if (ev.key !== "Backspace" && ev.key !== "Delete" && ev.key !== "-") return;
       var d = cellDate(ev.target);
       if (d) { ev.preventDefault(); bump(h, d, -1); }
@@ -2965,6 +3255,100 @@ input.pdate { max-width: 220px; }
       if (onDown(e) !== false) e.preventDefault();
     });
   }
+  /* ---------- day menu: step back, a note, excused ---------- */
+  var dayMenuEl = null;
+  function closeDayMenu(rerender) {
+    if (!dayMenuEl) return;
+    var back = dayMenuEl._from;
+    dayMenuEl.remove(); dayMenuEl = null;
+    document.removeEventListener("pointerdown", dayMenuAway, true);
+    document.removeEventListener("keydown", dayMenuKey, true);
+    if (rerender) render();
+    if (back) { var c = document.querySelector('.cell[data-habit="' + back[0] + '"][data-date="' + back[1] + '"]'); if (c) c.focus(); }
+  }
+  function dayMenuAway(e) { if (dayMenuEl && !dayMenuEl.contains(e.target)) closeDayMenu(true); }
+  function dayMenuKey(e) { if (e.key === "Escape") { e.preventDefault(); closeDayMenu(true); } }
+  function openDayMenu(h, k, ev) {
+    closeDayMenu(false);
+    var lvl = h.log[k] || 0, n = noteOf(h, k) || {};
+    var m = el("div", "day-menu");
+    m._from = [h.id, k];
+    m.setAttribute("role", "dialog");
+    m.setAttribute("aria-label", h.name + ", " + prettyDate(k));
+    m.style.setProperty("--c", h.color);
+    var hd = el("div", "dm-head");
+    var sw = el("i"); sw.style.background = h.color;
+    hd.appendChild(sw);
+    var ht = el("div"); ht.appendChild(el("b", null, prettyDate(k).replace(/, \d{4}$/, ""))); ht.appendChild(el("span", null, h.name));
+    hd.appendChild(ht);
+    var x = el("button", "icon-btn", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.onclick = function () { closeDayMenu(true); };
+    hd.appendChild(x);
+    m.appendChild(hd);
+
+    var lr = el("div", "dm-row");
+    lr.appendChild(el("span", "dm-lvl", lvl ? (isSupp(h) ? lvl + " of " + doses(h) + " taken" : "Logged " + lvlText(h, lvl)) : "Nothing logged"));
+    var grp = el("div", "dm-grp");
+    var back = el("button", "btn", "− Step back"); back.type = "button"; back.disabled = !lvl;
+    back.onclick = function () { closeDayMenu(false); bump(h, k, -1); };
+    var up = el("button", "btn", "+ Log"); up.type = "button"; up.disabled = lvl >= maxLevel(h);
+    up.onclick = function () { closeDayMenu(false); bump(h, k, 1); };
+    grp.appendChild(back); grp.appendChild(up);
+    lr.appendChild(grp);
+    m.appendChild(lr);
+
+    var ta = document.createElement("textarea");
+    ta.className = "dm-note"; ta.rows = 2; ta.maxLength = 200; ta.value = n.t || "";
+    ta.placeholder = "Add a note: how it went, why you skipped…";
+    ta.setAttribute("aria-label", "Note");
+    m.appendChild(ta);
+
+    var xl = el("label", "round-tick dm-x");
+    xl.style.setProperty("--c", "var(--ink-2)");
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!n.x;
+    var rt = el("span", "rtick"); rt.innerHTML = TICK_ICON;
+    var xt = el("span"); xt.appendChild(el("b", null, "Excused")); xt.appendChild(el("small", null, lvl ? "Only matters on days you skip" : "Sick, travelling… keeps your streak and rate"));
+    xl.appendChild(cb); xl.appendChild(rt); xl.appendChild(xt);
+    m.appendChild(xl);
+
+    function commit(label) {
+      var t = ta.value.trim();
+      h.notes = h.notes || {};
+      if (!t && !cb.checked) delete h.notes[k];
+      else h.notes[k] = cb.checked ? { t: t, x: 1 } : { t: t };
+      if (!Object.keys(h.notes).length) delete h.notes;
+      scheduleSave(label);
+    }
+    ta.addEventListener("input", function () { commit(); });
+    cb.onchange = function () { commit(h.name + " " + md(k) + (cb.checked ? ": excused" : ": not excused")); };
+
+    var ft = el("div", "dm-foot");
+    if (n.t || n.x) {
+      var del = el("button", "btn danger", "Delete note"); del.type = "button";
+      del.onclick = function () { ta.value = ""; cb.checked = false; commit(h.name + " " + md(k) + ": note deleted"); closeDayMenu(true); };
+      ft.appendChild(del);
+    }
+    var done = el("button", "btn primary", "Done"); done.type = "button";
+    done.onclick = function () { closeDayMenu(true); };
+    ft.appendChild(done);
+    m.appendChild(ft);
+
+    document.body.appendChild(m);
+    dayMenuEl = m;
+    // beside the pointer (or the square, from the keyboard); a bottom sheet on phones
+    if (!isPhone()) {
+      var px = ev && ev.clientX, py = ev && ev.clientY;
+      if (!px && !py) { var c = document.querySelector('.cell[data-habit="' + h.id + '"][data-date="' + k + '"]'); if (c) { var r = c.getBoundingClientRect(); px = r.right; py = r.bottom; } }
+      var mw = m.offsetWidth, mh = m.offsetHeight;
+      m.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, (px || 0) + 6)) + "px";
+      m.style.top = Math.max(8, Math.min(window.innerHeight - mh - 8, (py || 0) + 6)) + "px";
+      ta.focus();
+    }
+    setTimeout(function () {
+      document.addEventListener("pointerdown", dayMenuAway, true);
+      document.addEventListener("keydown", dayMenuKey, true);
+    }, 0);
+  }
+
   function addHabit() {
     var used = active().map(function (h) { return h.color.toLowerCase(); });
     var color = PALETTE.find(function (p) { return used.indexOf(p) === -1; }) || PALETTE[state.habits.length % PALETTE.length];
@@ -4479,7 +4863,8 @@ input.pdate { max-width: 220px; }
     if (k > today()) return "future";
     var lvl = h.log[k] || 0;
     if (lvl) return lvl;
-    if (isWeekly(h) && (wc[weekOf(k)] || 0) >= perWeek(h)) return "rest";
+    if (isExcused(h, k)) return "rest";
+    if (isWeekly(h) && (wc[weekOf(k)] || 0) >= weekNeed(h, weekOf(k))) return "rest";
     return 0;
   }
   function fillBox(pg, o, h, k, wc, x, y, w, hh) {
@@ -5358,6 +5743,7 @@ input.pdate { max-width: 220px; }
           days += st === "pre" ? "-" : st === "rest" ? "r" : String(Math.min(9, st || 0));
         }
         var o = { n: h.name, c: h.color, d: days, m: maxLevel(h), s: sk.current, u: sk.unit, done: isDone(h, t) };
+        if (isExcused(h, t) || (sk.unit === "wk" && sk.thisWeek >= sk.need)) o.off = 1;   // nothing to remind about today
         if (sk.unit === "wk") o.wk = sk.thisWeek + "/" + sk.need;
         var si = stockInfo(h);
         if (si) { o.left = si.days; o.low = si.low; }
@@ -5367,6 +5753,7 @@ input.pdate { max-width: 220px; }
     var live = state.habits.filter(function (h) { return !h.archived; });
     return {
       v: 1, at: Date.now(), today: t, url: location.origin + location.pathname, cfg: state.wcfg || "",
+      remind: remindCfg().on ? remindCfg().at : "",
       habits: pack(live.filter(function (h) { return kindOf(h) === "habit"; })),
       supps: pack(live.filter(function (h) { return kindOf(h) === "supp"; }))
     };
@@ -5641,6 +6028,69 @@ input.pdate { max-width: 220px; }
     return sec;
   }
 
+  /* ---------- reminders ---------- */
+  // state.remind = { on, at: "HH:MM" } is part of the data, so it syncs and reaches the widget feed:
+  // the Scriptable widget schedules the iPhone notification; this tab notifies while it's open.
+  function remindCfg() { var r = state.remind || {}; return { on: !!r.on, at: /^\d\d:\d\d$/.test(r.at || "") ? r.at : "20:00" }; }
+  function leftToday() {
+    var t = today();
+    return state.habits.filter(function (h) { return !h.archived && h.start <= t && !isDone(h, t) && !isExcused(h, t) && !(isWeekly(h) && streakFor(h).thisWeek >= streakFor(h).need); });
+  }
+  function remindText(left) {
+    var all = state.habits.filter(function (h) { return !h.archived && h.start <= today(); }).length;
+    var names = left.slice(0, 3).map(function (h) { return h.name; }).join(", ") + (left.length > 3 ? " +" + (left.length - 3) + " more" : "");
+    return left.length + " of " + all + " left today: " + names;
+  }
+  var remindTimer = null;
+  function canNotify() { return typeof Notification !== "undefined" && !isPhone(); }
+  function scheduleRemind() {
+    clearTimeout(remindTimer); remindTimer = null;
+    var c = remindCfg();
+    if (!c.on || !canNotify() || Notification.permission !== "granted" || isDemo()) return;
+    var p = c.at.split(":"), at = new Date(); at.setHours(+p[0], +p[1], 0, 0);
+    if (at <= new Date()) at = addDays(at, 1), at.setHours(+p[0], +p[1], 0, 0);
+    remindTimer = setTimeout(function () {
+      var left = leftToday();
+      if (left.length) {
+        try { var n = new Notification("HabitGrid", { body: remindText(left), tag: "habitgrid-remind", icon: "apple-touch-icon.png" }); n.onclick = function () { window.focus(); n.close(); }; } catch (e) {}
+      }
+      scheduleRemind();
+    }, Math.min(at - new Date(), 2147483000));
+  }
+  function remindSec() {
+    var c = remindCfg();
+    var sec = el("div", "drawer-sec");
+    sec.appendChild(el("b", null, "Reminders"));
+    var sw = el("label", "glow-sw");
+    var inp = document.createElement("input");
+    inp.type = "checkbox"; inp.checked = c.on; inp.setAttribute("role", "switch");
+    inp.onchange = function () {
+      state.remind = { on: inp.checked, at: remindCfg().at };
+      if (inp.checked && canNotify() && Notification.permission === "default") Notification.requestPermission().then(function () { scheduleRemind(); render(); });
+      scheduleSave(inp.checked ? "Daily reminder on at " + state.remind.at : "Daily reminder off");
+      scheduleRemind(); render();
+    };
+    sw.appendChild(inp); sw.appendChild(el("span", "glow-track"));
+    sec.appendChild(setRow("Daily reminder", sw, "Only if something is still left that day"));
+    var tm = document.createElement("input");
+    tm.type = "time"; tm.value = c.at; tm.className = "remind-time"; tm.disabled = !c.on;
+    tm.onchange = function () { if (!/^\d\d:\d\d$/.test(tm.value)) return; state.remind = { on: true, at: tm.value }; scheduleSave("Reminder at " + tm.value); scheduleRemind(); };
+    sec.appendChild(setRow("Time", tm));
+    var lines = [];
+    lines.push("On iPhone the HabitGrid widget sends it: keep a HabitGrid widget on your home screen and update its script once (copy it again from habitgrid.web.app/scriptable-widget.js). Scriptable asks to allow notifications the first time.");
+    if (canNotify()) {
+      lines.push(Notification.permission === "denied" ? "On this computer notifications are blocked for this site: allow them in the browser's site settings." :
+        "On this computer you're notified while HabitGrid is open in a tab.");
+    }
+    lines.forEach(function (t) { sec.appendChild(el("div", "note", t)); });
+    if (c.on && canNotify() && Notification.permission === "granted") {
+      var tb = el("button", "btn", "Send a test"); tb.type = "button";
+      tb.onclick = function () { try { new Notification("HabitGrid", { body: remindText(leftToday()), tag: "habitgrid-remind", icon: "apple-touch-icon.png" }); } catch (e) { toast("This browser wouldn't show it"); } };
+      sec.appendChild(tb);
+    }
+    return sec;
+  }
+
   function settingsDrawer() {
     var overlay = el("div", "drawer-overlay" + (state.setEnter ? " fresh" : ""));
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeSettings(); });
@@ -5677,6 +6127,16 @@ input.pdate { max-width: 220px; }
     pp.appendChild(pb);
     body.appendChild(pp);
 
+    var ai = el("div", "drawer-sec");
+    ai.appendChild(el("b", null, "Ask an AI"));
+    ai.appendChild(el("div", "note", "Copy everything as text (targets, days per week, streaks, notes, the last four weeks) and paste it into ChatGPT, Claude or Gemini for suggestions."));
+    var air = el("div", "ai-row");
+    air.appendChild(aiButton("Copy habits", habitsForAI, "Habit list"));
+    air.appendChild(aiButton("Copy insights", insightsForAI, "Insights"));
+    ai.appendChild(air);
+    body.appendChild(ai);
+
+    body.appendChild(remindSec());
     body.appendChild(widgetPicker());
     if (cloudOn() && cloud.user) body.appendChild(widgetSec());
     d.appendChild(body);
@@ -5811,6 +6271,7 @@ input.pdate { max-width: 220px; }
         if (d.section === "supp") state.section = "supp";
         if (Array.isArray(d.sheets)) state.sheets = d.sheets;
         if (typeof d.wcfg === "string") state.wcfg = d.wcfg;
+        if (d.remind && typeof d.remind === "object") state.remind = d.remind;
         if (Array.isArray(d.sessions)) state.sessions = d.sessions;
         if (Array.isArray(d.targets)) state.targets = d.targets;
         if (d.fcfg && typeof d.fcfg === 'object') state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
@@ -5823,6 +6284,7 @@ input.pdate { max-width: 220px; }
     state.today = false; if (isPhone()) state.view = "compact";
     resetUndoBase();
     timerInit();
+    scheduleRemind();
     backupInit();
     render();
     cloudInit();
