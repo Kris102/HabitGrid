@@ -270,11 +270,13 @@ button.chip:hover { color: var(--tint); }
 .ins-ph { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 14px; }
 .ins-ph h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .ins-ph span { color: var(--ink-3); font-size: 12.5px; }
-.ins-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
-.ins-col { display: grid; grid-template-rows: auto 110px auto; justify-items: center; gap: 4px; outline: none; border-radius: 8px; padding: 2px 0; }
+.ins-two { display: grid; gap: 12px; } .ins-two > * { min-width: 0; }
+@media (min-width: 860px) { .ins-two { grid-template-columns: 1fr 1fr; } }
+.ins-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.ins-col { display: grid; grid-template-rows: 96px auto; justify-items: center; gap: 6px; outline: none; border-radius: 8px; padding: 4px 0 2px; }
 .ins-col:hover, .ins-col:focus-visible { background: var(--fill); }
 .ins-val { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.ins-track { width: 100%; max-width: 34px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--hairline); }
+.ins-track { width: 100%; max-width: 56px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; border-bottom: 1px solid var(--hairline); }
 .ins-track i { display: block; width: 100%; background: color-mix(in srgb, var(--tint) 55%, transparent); border-radius: 4px 4px 0 0; }
 .ins-col.hi .ins-track i { background: var(--tint); }
 .ins-col.hi .ins-val, .ins-col.lo .ins-val { color: var(--ink); font-weight: 600; }
@@ -377,7 +379,7 @@ button.chip:hover { color: var(--tint); }
   .ins-row { grid-template-columns: minmax(0, 1fr) 40px 38px; grid-template-areas: "n p d" "m m m" "s s s"; row-gap: 5px; column-gap: 8px; }
   .ins-name { grid-area: n; } .ins-meter { grid-area: m; } .ins-pct { grid-area: p; } .ins-d { grid-area: d; text-align: right; } .ins-sk { grid-area: s; text-align: left; }
   .ins-rows { gap: 16px; }
-  .ins-col { grid-template-rows: auto 90px auto; }
+  .ins-col { grid-template-rows: 80px auto; }
   .ins-tiles { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
   .ins-tile { padding: 12px; }
   .ins-tile .v { font-size: 26px; }
@@ -1860,6 +1862,8 @@ input.pdate { max-width: 220px; }
       g.style.setProperty("--n", data.length);
       var mx = 0, mn = 2;
       data.forEach(function (d) { if (d.r != null) { mx = Math.max(mx, d.r); mn = Math.min(mn, d.r); } });
+      // scale to the tallest bar (rounded up to a 10%), not to 100%, so low rates still read
+      var top = Math.min(1, Math.max(0.1, Math.ceil(mx * 10 - 1e-9) / 10)) / 0.85;
       data.forEach(function (d) {
         var c = el("div", "ins-col");
         c.title = d.tip;
@@ -1868,10 +1872,10 @@ input.pdate { max-width: 220px; }
         var v = el("span", "ins-val", d.r == null ? "" : pctTxt(d.r));
         var track = el("div", "ins-track");
         var b = el("i");
-        b.style.height = (d.r == null ? 0 : Math.max(2, d.r * 100)) + "%";
+        b.style.height = (d.r == null ? 0 : Math.max(3, Math.min(100, d.r / top * 100) * 0.8)) + "%";
         if (d.r != null && ((hiMax && d.r === mx) || (hiMin && d.r === mn && mn !== mx))) c.classList.add(d.r === mx ? "hi" : "lo");
-        track.appendChild(b);
-        c.appendChild(v); c.appendChild(track);
+        track.appendChild(v); track.appendChild(b);
+        c.appendChild(track);
         c.appendChild(el("span", "ins-lab", d.lab));
         g.appendChild(c);
       });
@@ -1879,6 +1883,7 @@ input.pdate { max-width: 220px; }
     }
 
     // weekdays (daily ones only: a weekly target has no "right" day)
+    var two = null;
     if (daily.length) {
       var wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
       for (var j = 1; j <= 84; j++) {
@@ -1889,8 +1894,11 @@ input.pdate { max-width: 220px; }
       var data = order.map(function (x) { return { lab: names[x], r: wn[x] ? wd[x] / wn[x] : null, tip: names[x] + ": " + (wn[x] ? wd[x] + " of " + wn[x] + " done" : "no data") }; });
       var ok = data.filter(function (d) { return d.r != null; });
       var hi = ok.slice().sort(function (p, q) { return q.r - p.r; })[0], lo = ok.slice().sort(function (p, q) { return p.r - q.r; })[0];
+      two = el("div", "ins-two");
+      box.appendChild(two);
       var wp = panel("By weekday", "last 12 weeks" + (hi && lo && hi !== lo ? " · strongest " + hi.lab + ", weakest " + lo.lab : ""));
       bars(wp, data, true, true);
+      two.appendChild(wp);
     }
 
     // months
@@ -1901,7 +1909,9 @@ input.pdate { max-width: 220px; }
       md.push({ lab: MONTHS[ms.getMonth()], r: r, tip: MONTHS[ms.getMonth()] + " " + ms.getFullYear() + ": " + (r == null ? "not tracked yet" : pctTxt(r) + " done" + (m === 0 ? " so far" : "")) });
     }
     while (md.length > 3 && md[0].r == null) md.shift();
-    bars(panel("By month", "share of the target met"), md, false, false);
+    var mp = panel("By month", "share of the target met");
+    if (two) two.appendChild(mp);
+    bars(mp, md, false, false);
 
     // per habit
     var hp = panel("Each " + noun(), "last 30 days, change vs the 30 before");
