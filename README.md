@@ -68,7 +68,7 @@ A weekly review, trend lines you can hover, a share-of-check-ins donut, your 30-
 | 🖨️ **Paper tracker** | Print a monthly sheet, fill it in by hand, photograph it, and HabitGrid reads the marks. |
 | ☁️ **Cloud sync** | Sign in with Google to sync across devices, with automatic cloud backups. |
 | ↕️ **Reorder** | Cards jiggle like iPhone icons. Drag them, then tap ✓. |
-| 🗓️ **Today's plan** | What's left today, most important first, each with a reason: a streak at stake, a weekly target that needs today, a weekday you often skip. One tap logs it, or copy it to plan your day with an AI. |
+| 🗓️ **Plan tab** | What's left today, most important first, each with a reason: a streak at stake, a weekly target that needs today, a weekday you often skip. One tap logs it, or copy it to plan your day with an AI. |
 | 📝 **Day notes** | Right-click a square (⌥-click on a Mac, hold on a phone) to add a note. Mark a sick or travel day **excused** so it doesn't break your streak. |
 | ✦ **Ask an AI** | One tap copies your habits, targets, streaks, notes and insights as text, ready to paste into ChatGPT, Claude or Gemini for suggestions. |
 | 🔔 **Reminders** | A daily nudge at the time you pick, only when something's still left. Sent by the iPhone widget, or by the open tab on a computer. |

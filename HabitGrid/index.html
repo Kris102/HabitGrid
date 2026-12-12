@@ -767,7 +767,6 @@ input.pdate { max-width: 220px; }
 #root .glow-pill.supp.on { --c: #5552DB; }
 /* card details switched off in Settings */
 :root[data-hide-today] #root .today { display: none; }
-:root[data-hide-plan] #root .plan { display: none; }
 :root[data-hide-months] .card .months { display: none; }
 :root[data-hide-days] .card .daycol { display: none; }
 :root[data-hide-stats] .card .card-foot { display: none; }
@@ -834,7 +833,9 @@ input.pdate { max-width: 220px; }
 .plan-name { font-size: 14.5px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-why { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-warn { font-size: 12px; color: #ff9f0a; line-height: 1.3; }
-.tlist .plan { margin: 14px 0 6px; }
+.planview { max-width: 1100px; }
+.planview .plan { padding: 18px 20px 16px; gap: 16px; }
+.planview .plan-ttl h3 { font-size: 20px; }
 @media (max-width: 600px) { .plan-rows { grid-template-columns: 1fr; } .plan-row { padding: 10px 12px 10px 10px; } .plan-name { font-size: 16px; } }
 /* insights: AI copy + weekly review */
 .ins-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: -4px; }
@@ -1170,7 +1171,7 @@ input.pdate { max-width: 220px; }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var PALETTE = ["#f2545b","#f2994a","#e8c547","#4ade80","#2dd4bf","#38bdf8","#818cf8","#c084fc","#f472b6","#9aa4b0"];
 
-  var VIEWS = ["compact", "year", "month", "insights"];
+  var VIEWS = ["compact", "year", "month", "insights", "plan"];
   var WEEK_OPTIONS = [8, 12, 20];
   var state = { section: "habit", sheets: [], printOpen: false, habits: [], sessions: [], targets: [], focus: false, fcfg: { link: true, min: 20 }, view: "compact", weeks: 12, year: new Date().getFullYear(), editing: null, reordering: false, arrangeOrder: null, arrangeFocus: null, ready: false, manage: false, archiveOpen: false, drawerEnter: false, drawerFocus: false };
   var memoryOnly = false;
@@ -1275,7 +1276,7 @@ input.pdate { max-width: 220px; }
   }
   // card details the user can hide: month labels, weekday labels, the streak/stats footer
   var CARD_KEY = "habitgrid.cardui";
-  var CARD_BITS = [["plan", "Today's plan", "What's left today, most important first"], ["today", "Today buttons", "The row of habit buttons above the cards"], ["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
+  var CARD_BITS = [["today", "Today buttons", "The row of habit buttons above the cards"], ["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
   function cardHidden() { try { return JSON.parse(localStorage.getItem(CARD_KEY) || "{}") || {}; } catch (e) { return {}; } }
   // stored as { key: true (hidden) | false (shown) }; the Today buttons start hidden on wide screens,
   // where each card already has its own tick
@@ -1672,10 +1673,11 @@ input.pdate { max-width: 220px; }
       wrap.appendChild(printView());
     } else if (todayMode() && active().length) {
       wrap.appendChild(todayList());
+    } else if (state.view === "plan" && !state.reordering) {
+      wrap.appendChild(planView());
     } else if (state.view === "insights" && !state.reordering) {
       wrap.appendChild(insightsView());
     } else {
-      if (active().length && !state.reordering && !isPhone() && state.section === "habit") wrap.appendChild(planCard());
       if (active().length && !state.reordering && !(isPhone() && state.view !== "year")) wrap.appendChild(todayStrip());
       if (!active().length) {
         var e = el("div", "empty");
@@ -1811,7 +1813,7 @@ input.pdate { max-width: 220px; }
 
     var seg = el("div", "seg viewseg");
     var tmode = todayMode();
-    var vlist = [["compact", "Compact", "Grid"], ["year", "Year"], ["month", "Month"], ["insights", "Insights", "Stats"]];
+    var vlist = [["compact", "Compact", "Grid"], ["year", "Year"], ["month", "Month"], ["insights", "Insights", "Stats"], ["plan", "Plan"]];
     if (isPhone()) vlist.unshift(["today", "Today"]);
     vlist.forEach(function (v) {
       var b = el("button");
@@ -2005,6 +2007,11 @@ input.pdate { max-width: 220px; }
     return r;
   }
   var planUI = { doneOpen: false };
+  function planView() {
+    var v = el("div", "planview");
+    v.appendChild(planCard());
+    return v;
+  }
   function planCard() {
     var p = planToday();
     var box = el("section", "plan");
@@ -2080,7 +2087,6 @@ input.pdate { max-width: 220px; }
     bar.appendChild(fill);
     bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuenow", done); bar.setAttribute("aria-valuemax", act.length);
     box.appendChild(bar);
-    if (state.section === "habit") box.appendChild(planCard());
 
     var list = el("div", "tlist-rows");
     act.forEach(function (h) {
@@ -2715,7 +2721,7 @@ input.pdate { max-width: 220px; }
   // Nothing is saved while arranging: the pending order lives in state.arrangeOrder until ✓.
   function startReorder() {
     state.today = false;
-    if (state.view === "insights") { state.view = "compact"; state.backToInsights = true; }
+    if (state.view === "insights" || state.view === "plan") { state.backToInsights = state.view; state.view = "compact"; }
     state.reordering = true; state.arrangeOrder = active().map(function (h) { return h.id; });
     state.editing = null;
     var m = document.getElementById("tbMore"); if (m) m.classList.remove("open");
@@ -2724,7 +2730,7 @@ input.pdate { max-width: 220px; }
   function endReorder(keep) {
     var ids = state.arrangeOrder;
     state.reordering = false; state.arrangeOrder = null; state.arrangeFocus = null;
-    if (state.backToInsights) { state.view = "insights"; state.backToInsights = false; }
+    if (state.backToInsights) { state.view = state.backToInsights; state.backToInsights = false; }
     if (keep && ids) {
       var cur = active(), byId = {};
       cur.forEach(function (h) { byId[h.id] = h; });
