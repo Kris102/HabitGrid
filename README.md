@@ -113,3 +113,7 @@ No build step and no framework. Open `HabitGrid/index.html` in a browser and it 
 ---
 
 <div align="center"><sub>Started as one of my first web projects, inspired by the GitHub contribution graph.</sub></div>
+
+## 👋 Made by
+
+**Krishank Joy** · [Instagram](https://www.instagram.com/toshinnnn/) · [LinkedIn](https://www.linkedin.com/in/krishank-joy-905221291/) · [GitHub](https://github.com/Kris102)
