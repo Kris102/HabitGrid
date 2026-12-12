@@ -693,6 +693,7 @@ input.pdate { max-width: 220px; }
 /* supplements: indigo once today's doses are in, like their tick */
 #root .glow-pill.supp.on { --c: #5552DB; }
 /* card details switched off in Settings */
+:root[data-hide-today] #root .today { display: none; }
 :root[data-hide-months] .card .months { display: none; }
 :root[data-hide-days] .card .daycol { display: none; }
 :root[data-hide-stats] .card .card-foot { display: none; }
@@ -1122,7 +1123,7 @@ input.pdate { max-width: 220px; }
   }
   // card details the user can hide: month labels, weekday labels, the streak/stats footer
   var CARD_KEY = "habitgrid.cardui";
-  var CARD_BITS = [["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
+  var CARD_BITS = [["today", "Today buttons", "The row of habit buttons above the cards"], ["months", "Month labels", "Sep · Oct · Nov above the squares"], ["days", "Day labels", "M · W · F beside the squares"], ["stats", "Streaks & stats", "Streak, longest and totals under the grid"]];
   function cardHidden() { try { return JSON.parse(localStorage.getItem(CARD_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function applyCardUI() {
     var hid = cardHidden(), de = document.documentElement;
@@ -5348,7 +5349,7 @@ input.pdate { max-width: 220px; }
     ap.appendChild(setRow("Glow", glowSwitch(), "Cards tinted in each habit's colour. Always dark."));
     body.appendChild(ap);
     var cd = el("div", "drawer-sec");
-    cd.appendChild(el("b", null, "On the cards"));
+    cd.appendChild(el("b", null, "What to show"));
     CARD_BITS.forEach(function (b) { cd.appendChild(setRow(b[1], cardSwitch(b[0]), b[2])); });
     body.appendChild(cd);
 
