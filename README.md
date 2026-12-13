@@ -116,4 +116,4 @@ No build step and no framework. Open `HabitGrid/index.html` in a browser and it 
 
 ## 👋 Made by
 
-**Krishank Joy** · [Instagram](https://www.instagram.com/toshinnnn/) · [LinkedIn](https://www.linkedin.com/in/krishank-joy-905221291/) · [GitHub](https://github.com/Kris102)
+**Krishank Joy** · [Instagram](https://www.instagram.com/toshinnnn/) · [LinkedIn](https://www.linkedin.com/in/krishank-joy/) · [GitHub](https://github.com/Kris102)
