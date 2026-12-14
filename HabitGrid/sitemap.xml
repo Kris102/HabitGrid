@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://habitgrid.web.app/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image><image:loc>https://habitgrid.web.app/og.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://habitgrid.web.app/about/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://habitgrid.web.app/about/img/grid.jpg</image:loc></image:image>
+    <image:image><image:loc>https://habitgrid.web.app/about/img/insights.jpg</image:loc></image:image>
+    <image:image><image:loc>https://habitgrid.web.app/about/img/widgets.jpg</image:loc></image:image>
+  </url>
+</urlset>

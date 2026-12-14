@@ -273,6 +273,159 @@ function buildLarge(w, data) {
   w.addSpacer();
 }
 
+/* ---- supplements (list layout): today's doses as capsules, the days before as squares, pills left ---- */
+function takenToday(it) { return Math.min(Math.max(1, it.m || 1), +it.d.slice(-1) || 0); }
+// one capsule per dose: filled in the supplement's colour once taken, an outline until then
+function doseImage(it, h) {
+  const m = Math.max(1, it.m || 1), w = Math.round(h * 0.52), gap = Math.max(2, Math.round(h * 0.24));
+  const W = m * w + (m - 1) * gap, taken = takenToday(it);
+  const ctx = new DrawContext();
+  ctx.size = new Size(W, h);
+  ctx.opaque = false;
+  ctx.respectScreenScale = true;
+  for (let i = 0; i < m; i++) {
+    const x = i * (w + gap), on = i < taken;
+    const p = new Path();
+    p.addRoundedRect(on ? new Rect(x, 0, w, h) : new Rect(x + 0.75, 0.75, w - 1.5, h - 1.5), w / 2, w / 2);
+    ctx.addPath(p);
+    ctx.setFillColor(on ? new Color(it.c) : EMPTY_DRAW);
+    ctx.fillPath();
+    if (!on) { ctx.addPath(p); ctx.setStrokeColor(new Color(it.c, 0.75)); ctx.setLineWidth(1.5); ctx.strokePath(); }
+  }
+  return { img: ctx.getImage(), W: W, H: h };
+}
+function doseWidth(items, h) {
+  const m = Math.max(...items.map(it => Math.max(1, it.m || 1))), w = Math.round(h * 0.52), gap = Math.max(2, Math.round(h * 0.24));
+  return m * w + (m - 1) * gap;
+}
+// capsules right-aligned in a fixed-width column, so every row lines up
+function doseCol(parent, it, h, W) {
+  const col = parent.addStack();
+  col.size = new Size(W, h);
+  col.addSpacer();
+  placeImage(col, doseImage(it, h));
+}
+// the n days before today; days before the supplement was added show as empty squares, so every row is the same length
+function pastStrip(parent, it, n, size, gap) {
+  const cells = it.d.slice(-(n + 1), -1).replace(/[-r]/g, "0").split("").map((ch, i) => ({ x: i, y: 0, ch: ch }));
+  return placeImage(parent, cellsImage(it, cells, n, 1, size, gap));
+}
+function stockText(it, long) {
+  if (it.left == null) return "";
+  if (it.left <= 0) return long ? "out of pills" : "out";
+  return long ? it.left + (it.left === 1 ? " day left" : " days left") : it.left + "d";
+}
+function suppHeader(w, data, small, more) {
+  const h = w.addStack();
+  h.layoutHorizontally();
+  h.centerAlignContent();
+  const t = h.addText("Supplements");
+  t.font = Font.boldSystemFont(small ? 13 : 15); t.textColor = C.ink; t.lineLimit = 1;
+  if (!small) {
+    const d = new Date();
+    h.addSpacer(6);
+    const dt = h.addText(DAYS[d.getDay()] + " " + MONTHS[d.getMonth()] + " " + d.getDate());
+    dt.font = Font.systemFont(12); dt.textColor = C.ink2; dt.lineLimit = 1;
+  }
+  h.addSpacer();
+  if (more) { const mo = h.addText("+" + more + " more · "); mo.font = Font.systemFont(small ? 10 : 11); mo.textColor = C.ink2; }
+  const n = data.items.length, done = data.items.filter(i => i.done).length;
+  const c = h.addText(done === n ? (small ? "✓ all" : "✓ all taken") : done + "/" + n + (small ? "" : " taken"));
+  c.font = Font.semiboldSystemFont(small ? 11 : 12);
+  c.textColor = done === n ? C.green : C.ink2;
+  if (data.stale) { h.addSpacer(4); const s = h.addText("offline"); s.font = Font.systemFont(9); s.textColor = C.ink2; }
+}
+// what fits: the ones still to take come first when not all of them do
+function suppFit(items, max) {
+  if (items.length <= max) return { list: items, more: 0 };
+  const left = items.filter(i => !i.done), done = items.filter(i => i.done);
+  return { list: left.concat(done).slice(0, max), more: items.length - max };
+}
+// spreads rows over the height that's there, but never further apart than maxGap
+function rowGap(avail, n, rowH, maxGap) {
+  return n > 1 ? Math.max(4, Math.min(maxGap, (avail - n * rowH) / (n - 1))) : 0;
+}
+
+function buildSuppSmall(w, data) {
+  const fit = suppFit(data.items, 5), DH = 12, DW = doseWidth(fit.list, DH);
+  suppHeader(w, data, true, fit.more);
+  w.addSpacer(9);
+  const rows = fit.list.length;
+  const gap = rowGap(BOX.small[1] - 26, rows, 15, 10);
+  fit.list.forEach((it, i) => {
+    if (i) w.addSpacer(gap);
+    const r = w.addStack();
+    r.layoutHorizontally(); r.centerAlignContent();
+    const n = r.addText(it.n);
+    n.font = Font.semiboldSystemFont(12); n.textColor = it.done ? C.ink2 : C.ink; n.lineLimit = 1; n.minimumScaleFactor = 0.8;
+    r.addSpacer(4);
+    if (it.low) { const s = r.addText(stockText(it, false)); s.font = Font.semiboldSystemFont(10); s.textColor = C.red; r.addSpacer(4); }
+    r.addSpacer();
+    doseCol(r, it, DH, DW);
+  });
+  w.addSpacer();
+}
+
+function buildSuppMedium(w, data) {
+  const fit = suppFit(data.items, 4), DH = 14, DW = doseWidth(fit.list, DH);
+  suppHeader(w, data, false, fit.more);
+  w.addSpacer(10);
+  const stock = fit.list.some(it => it.left != null);
+  const rows = fit.list.length;
+  const gap = rowGap(BOX.medium[1] - 30, rows, 17, 14);
+  fit.list.forEach((it, i) => {
+    if (i) w.addSpacer(gap);
+    const r = w.addStack();
+    r.layoutHorizontally(); r.centerAlignContent();
+    const n = r.addText(it.n);
+    n.font = Font.semiboldSystemFont(13); n.textColor = it.done ? C.ink2 : C.ink; n.lineLimit = 1; n.minimumScaleFactor = 0.75;
+    r.addSpacer(8);
+    r.addSpacer();
+    pastStrip(r, it, 7, 10, 3);
+    r.addSpacer(10);
+    doseCol(r, it, DH, DW);
+    if (stock) {
+      r.addSpacer(6);
+      const sc = r.addStack();
+      sc.size = new Size(30, 0);
+      sc.addSpacer();
+      const s = sc.addText(stockText(it, false));
+      s.font = Font.semiboldSystemFont(11); s.textColor = it.low ? C.red : C.ink2; s.lineLimit = 1;
+    }
+  });
+  w.addSpacer();
+}
+
+function buildSuppLarge(w, data) {
+  const fit = suppFit(data.items, 6), DH = 16, DW = doseWidth(fit.list, DH);
+  suppHeader(w, data, false, fit.more);
+  w.addSpacer(12);
+  const rows = fit.list.length;
+  const gap = rowGap(BOX.large[1] - 32, rows, 36, 22);
+  fit.list.forEach((it, i) => {
+    if (i) w.addSpacer(gap);
+    const top = w.addStack();
+    top.layoutHorizontally(); top.centerAlignContent();
+    dot(top, it, 9);
+    top.addSpacer(7);
+    const n = top.addText(it.n);
+    n.font = Font.semiboldSystemFont(15); n.textColor = C.ink; n.lineLimit = 1; n.minimumScaleFactor = 0.8;
+    top.addSpacer();
+    const m = Math.max(1, it.m || 1);
+    if (m > 1) { const k = top.addText(takenToday(it) + " of " + m); k.font = Font.systemFont(11); k.textColor = C.ink2; top.addSpacer(7); }
+    doseCol(top, it, DH, DW);
+    w.addSpacer(6);
+    const bot = w.addStack();
+    bot.layoutHorizontally(); bot.centerAlignContent();
+    pastStrip(bot, it, 14, 12, 3);
+    bot.addSpacer();
+    const st = it.left != null ? stockText(it, true) : it.s ? it.s + " day streak" : "";
+    const s = bot.addText(st);
+    s.font = Font.semiboldSystemFont(11); s.textColor = it.low ? C.red : C.ink2; s.lineLimit = 1;
+  });
+  w.addSpacer();
+}
+
 /* ---- grid layout: squares like the app, one column per week, Sunday on top ---- */
 function weekGrid(parent, it, weeks, size, gap) {
   const dow = new Date().getDay(), d = it.d, cells = [];
@@ -572,6 +725,9 @@ async function main() {
       const fam = family === "extraLarge" ? "large" : family;
       if (P.layout === "grid") buildGrid(w, data, fam);
       else if (P.layout === "ring") buildRing(w, data, fam);
+      else if (data.supp && fam === "small") buildSuppSmall(w, data);
+      else if (data.supp && fam === "large") buildSuppLarge(w, data);
+      else if (data.supp) buildSuppMedium(w, data);
       else if (fam === "small") buildSmall(w, data);
       else if (fam === "large") buildLarge(w, data);
       else buildMedium(w, data);

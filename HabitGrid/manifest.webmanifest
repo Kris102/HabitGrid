@@ -1,7 +1,7 @@
 {
   "name": "HabitGrid",
   "short_name": "HabitGrid",
-  "description": "Habit and supplement tracker with printable sheets.",
+  "description": "Free habit and supplement tracker: a colour heatmap with streaks, a daily plan, insights and iPhone widgets.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
