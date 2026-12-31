@@ -90,6 +90,7 @@ function catchUp(feed) {
     if (gap > 0) {
       o.d = (it.d + "0".repeat(gap)).slice(-it.d.length);
       o.done = false;
+      delete o.p; delete o.a;   // that progress was for an earlier day
       if (it.u === "day" && gap >= 2) o.s = 0;
       if (it.left != null) { o.left = Math.max(0, it.left - gap); o.low = o.left < 7; }
     }
@@ -106,6 +107,7 @@ function catchUp(feed) {
 
 function streakText(it, long) {
   if (it.low) return it.left + (long ? " days of pills left" : "d left");
+  if (it.p) return long ? it.a : it.p + "%";   // steps, km or hours logged today, goal not reached yet
   if (it.u === "wk") return long ? it.s + " wk streak · " + it.wk + " this week" : it.s + "w";
   return long ? it.s + " day streak" : it.s + "d";
 }
@@ -118,6 +120,17 @@ function cellColor(it, ch) {
   if (!lvl) return EMPTY_DRAW;
   const step = it.m > 4 || it.m < 4 ? Math.max(1, Math.round(lvl / it.m * 4)) : Math.min(lvl, 4);
   return new Color(it.c, LEVEL_ALPHA[Math.min(step, 4)]);
+}
+// a day short of a measured goal: a–i = tenths of the goal, filled from the bottom; j, k, l = sleep shades
+function drawPart(ctx, it, ch, x, y, size, r) {
+  const i = "abcdefghi".indexOf(ch), shade = { j: 0.2, k: 0.4, l: 0.65 }[ch];
+  if (i < 0 && !shade) return;
+  const h = shade ? size : size * (i + 1) / 10, q = Math.min(r, h / 2);
+  const p = new Path();
+  p.addRoundedRect(new Rect(x, y + size - h, size, h), q, q);
+  ctx.addPath(p);
+  ctx.setFillColor(new Color(it.c, shade || 0.55));
+  ctx.fillPath();
 }
 // cells: [{x, y, ch, today}] in grid units; returns an image cols × rows squares big
 function cellsImage(it, cells, cols, rows, size, gap) {
@@ -135,6 +148,7 @@ function cellsImage(it, cells, cols, rows, size, gap) {
     ctx.addPath(p);
     ctx.setFillColor(c.ch === "r" ? EMPTY_DRAW : cellColor(it, c.ch));
     ctx.fillPath();
+    drawPart(ctx, it, c.ch, x, y, size, r);
     if (c.ch === "r") {   // a rest day inside a met week: a dot
       const d = size * 0.34;
       ctx.setFillColor(new Color(it.c, 0.8));

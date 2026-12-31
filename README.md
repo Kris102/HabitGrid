@@ -30,7 +30,7 @@ Every card takes on its habit's colour: dark at the top, richer toward the botto
 
 ## 📱 Made for the phone
 
-Add it to your home screen and it behaves like an app: a tab bar for Habits, Supplements, Focus, Sync and Settings, two cards across, and one tap to log.
+Add it to your home screen and it behaves like an app: a tab bar for Habits, Supplements, Plan, Focus and Settings, two cards across, and one tap to log.
 
 <table>
   <tr>
@@ -63,8 +63,9 @@ A weekly review, trend lines you can hover, a share-of-check-ins donut, your 30-
 |---|---|
 | 🟩 **Heatmap grid** | One square a day, up to four levels. Compact (8, 12 or 20 weeks), Year and Month views. |
 | 🔥 **Streaks & weekly targets** | Daily habits or "3× a week". Rest days inside a met week show as a dot, not a gap. |
+| 📏 **Steps, km and sleep** | Give a habit a unit and a daily goal. Days that fall short fill part of the square, here and on the widget. Sleep works out the hours from your bedtime and wake-up time. |
 | 💊 **Supplements** | A separate section with doses per day, a tick that turns indigo when taken, and a running-low warning. |
-| ⏱️ **FocusTime** | Stopwatch, Pomodoro or manual entry, logged against goals and linked to habits. |
+| ⏱️ **FocusTime** | Stopwatch, Pomodoro or manual entry, logged against goals and linked to habits. Optional bells, a "still there?" check, and a review of the end time before it saves. |
 | 🖨️ **Paper tracker** | Print a monthly sheet, fill it in by hand, photograph it, and HabitGrid reads the marks. |
 | ☁️ **Cloud sync** | Sign in with Google to sync across devices, with automatic cloud backups. |
 | ↕️ **Reorder** | Cards jiggle like iPhone icons. Drag them, then tap ✓. |
@@ -90,7 +91,7 @@ A weekly review, trend lines you can hover, a share-of-check-ins donut, your 30-
 1. Open **[habitgrid.web.app](https://habitgrid.web.app)**, or the [demo](https://habitgrid.web.app/?demo) to see it filled in (nothing is saved).
 2. Tap **+** to add a habit, then tap today's square or the tick to log.
 3. On iPhone: **Share › Add to Home Screen** for the full-screen app.
-4. Optional: sign in under **Sync** to keep your data on every device.
+4. Optional: sign in under **Settings › Account & sync** (the cloud button on a computer) to keep your data on every device.
 
 Without signing in, everything stays in your browser's local storage.
 
