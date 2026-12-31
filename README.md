@@ -35,7 +35,7 @@ Add it to your home screen and it behaves like an app: a tab bar for Habits, Sup
 <table>
   <tr>
     <td align="center"><img src="docs/phone-grid.png" alt="Phone grid of habit cards in Glow mode" width="240"><br><sub><b>Grid</b>: tap the tick to log</sub></td>
-    <td align="center"><img src="docs/phone-today.png" alt="Phone Today checklist" width="240"><br><sub><b>Today</b>: a quick checklist</sub></td>
+    <td align="center"><img src="docs/phone-plan.png" alt="Phone Plan tab with what is left today" width="240"><br><sub><b>Plan</b>: what's left today, and why</sub></td>
     <td align="center"><img src="docs/phone-stats.png" alt="Phone Stats view with weekday and month bars" width="240"><br><sub><b>Stats</b>: how it's really going</sub></td>
     <td align="center"><img src="docs/phone-light.png" alt="Phone grid in light mode" width="240"><br><sub>Light, dark or Glow</sub></td>
   </tr>
