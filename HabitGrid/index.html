@@ -913,6 +913,13 @@ input.pdate { max-width: 220px; }
 .dm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dm-lvl { font-size: 13px; color: var(--ink-2); }
 .dm-grp { display: flex; gap: 6px; }
+.day-menu input.dm-num { width: 110px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-num + .dm-lvl { flex: 1; }
+.num-row input.unit { width: 130px; }
+.day-menu.checkin { max-height: 75vh; overflow-y: auto; }
+.ci-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.day-menu .ci-row input { width: 130px; font-size: 17px; }
+.ci-now { justify-self: end; }
 .dm-grp .btn { padding: 5px 10px; font-size: 13px; }
 .dm-clear { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; font-size: 14px; font-weight: 700; cursor: pointer;
   color: #fff; background: var(--danger); transition: opacity .15s; }
@@ -1060,6 +1067,17 @@ input.pdate { max-width: 220px; }
 .tm-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
 .tm-msg { min-height: 16px; font-size: 11.5px; color: var(--ink-2); text-align: center; margin-top: 12px; }
 .tm-msg:empty { min-height: 0; margin: 0; }
+.tm-tool { border: 0; border-radius: 999px; padding: 5px 11px; margin-right: 4px; background: var(--fill); color: var(--ink-2); font-size: 13px; cursor: pointer; }
+.tm-tool.on { background: var(--fill-2); color: var(--ink); }
+.tm-remind, .tm-times { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.tm-remind label, .tm-times label { display: inline-flex; align-items: center; gap: 6px; }
+.tm-remind select, .tm-times input { background: var(--fill); color: var(--ink); border: 0; border-radius: 8px; padding: 6px 8px; font: inherit; }
+.tm-times input { font-size: 16px; }
+.tm-total { text-align: center; margin-top: 10px; font-weight: 600; }
+.tm-ask { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--fill-2); text-align: center; font-size: 14px; }
+.focus .card.focus-card.big { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0; overflow: auto; background: var(--canvas); display: flex; flex-direction: column; justify-content: center; padding: 24px max(24px, calc(50vw - 320px)); }
+.focus-card.big > * { flex: none; }
+.focus-card.big .tm-display { font-size: min(24vw, 180px); }
 .num-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .num-row span { color: var(--ink-3); }
 .num-row input[type="number"] { width: 64px; }
@@ -1243,6 +1261,52 @@ input.pdate { max-width: 220px; }
     return levelColor(h.color, Math.max(1, Math.round(lvl / doses(h) * 4)));
   }
   function lvlText(h, lvl) { return isSupp(h) ? lvl + "/" + doses(h) : "×" + lvl; }
+  // measured habits (steps, km, hours of sleep): h.unit + h.goal, and h.amt[date] = the number logged.
+  // The day counts (h.log) only once the goal is reached, so streaks and rates stay honest.
+  function measured(h) { return !isSupp(h) && !!h.unit && +h.goal > 0; }
+  function amtOf(h, k) { return (h.amt && h.amt[k]) || 0; }
+  function fmtAmt(n) { return (Math.round(n * 100) / 100).toLocaleString(); }
+  // what is shown is rounded (steps to 100, km to 0.1); the goal is checked against the exact number
+  function shownAmt(h, n) {
+    var u = String(h.unit || "").toLowerCase();
+    var r = u === "steps" ? Math.round(n / 100) * 100 : Math.round(n * 10) / 10;
+    if (n < h.goal && r >= h.goal) r = Math.floor(n * 100) / 100;   // never show the goal as reached when it isn't
+    return fmtAmt(r);
+  }
+  // sleep: h.sleep[date] = { w: woke up that morning, b: went to bed that night }, "HH:MM".
+  // A day's hours run from the previous night's bedtime to that morning's wake-up.
+  function mins(t) { var p = t.split(":"); return +p[0] * 60 + +p[1]; }
+  function hhmm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+  function round10(t) { return hhmm(Math.round(mins(t) / 10) * 10); }
+  function sleepHours(h, k) {
+    var a = (h.sleep || {})[iso(addDays(parseISO(k), -1))], b = (h.sleep || {})[k];
+    if (!a || !a.b || !b || !b.w) return 0;
+    return ((mins(b.w) - mins(a.b) + 1440) % 1440) / 60;
+  }
+  function lastSleep(h, key) {
+    var ks = Object.keys(h.sleep || {}).filter(function (k) { return h.sleep[k][key]; }).sort();
+    return ks.length ? round10(h.sleep[ks[ks.length - 1]][key]) : "";
+  }
+  // no step tracker: km walked becomes an estimate to the nearest 100 (1,333 a km puts 8,000 steps at 6 km)
+  function isSteps(h) { return String(h.unit || "").toLowerCase() === "steps"; }
+  function stepsFromKm(km) { return Math.round(km * 8000 / 6 / 100) * 100; }
+  function setSleep(h, k, w, b) {
+    h.sleep = h.sleep || {};
+    var rec = {}; if (w) rec.w = w; if (b) rec.b = b;
+    if (w || b) h.sleep[k] = rec; else delete h.sleep[k];
+    // tonight's bedtime also decides tomorrow's total
+    [k, iso(addDays(parseISO(k), 1))].forEach(function (d) {
+      var hrs = sleepHours(h, d);
+      if (hrs || amtOf(h, d)) setAmount(h, d, Math.round(hrs * 100) / 100);
+    });
+  }
+  function setAmount(h, k, v) {
+    h.amt = h.amt || {};
+    if (v > 0) {
+      h.amt[k] = v;
+      if (v >= h.goal) h.log[k] = v >= h.goal * 1.25 ? 4 : 3; else delete h.log[k];
+    } else { delete h.amt[k]; delete h.log[k]; }
+  }
   function stockInfo(h) {
     if (!isSupp(h) || h.stock == null || h.stock === "") return null;
     var per = Math.max(1, +h.perDose || 1), left = Math.max(0, +h.stock || 0);
@@ -1673,6 +1737,9 @@ input.pdate { max-width: 220px; }
         var lvl = h.log[key] || 0;
         cell.style.background = cellColor(h, lvl);
         if (lvl) cell.className += " lit";
+        var part = !lvl && measured(h) ? Math.min(1, amtOf(h, key) / h.goal) : 0;
+        if (part && h.asSleep) { var a = amtOf(h, key); cell.style.background = "color-mix(in srgb, " + h.color + " " + (a < 5 ? 20 : a < 6 ? 40 : 65) + "%, var(--empty))"; }
+        else if (part) cell.style.backgroundImage = "linear-gradient(to top, color-mix(in srgb, " + h.color + " 55%, transparent) " + Math.round(part * 100) + "%, transparent 0)";
         if (key === t) cell.className += " today-cell";
         if (key > t) cell.className += " future";
         cell.dataset.date = key;
@@ -1686,7 +1753,7 @@ input.pdate { max-width: 220px; }
           cell.style.backgroundImage = "radial-gradient(circle, var(--dot) 0 var(--dot-r), transparent calc(var(--dot-r) + .7px))";
         }
         if (nt && nt.t) cell.className += " noted";
-        cell.title = prettyDate(key) + " — " + (lvl ? (isSupp(h) ? lvl + " of " + doses(h) + (doses(h) === 1 ? " dose" : " doses") : lvl + "×") : exc ? "excused" : rest ? "rest day (weekly target met)" : "nothing logged") +
+        cell.title = prettyDate(key) + " — " + (measured(h) && amtOf(h, key) ? shownAmt(h, amtOf(h, key)) + " " + h.unit : lvl ? (isSupp(h) ? lvl + " of " + doses(h) + (doses(h) === 1 ? " dose" : " doses") : lvl + "×") : exc ? "excused" : rest ? "rest day (weekly target met)" : "nothing logged") +
           (nt && nt.t ? " · “" + nt.t + "”" : "") + "\nRight-click (⌥-click, or hold on a phone) for a note";
         cell.setAttribute("aria-label", h.name + ", " + cell.title);
       }
@@ -2154,6 +2221,7 @@ input.pdate { max-width: 220px; }
       row.style.setProperty("--c", h.color);
       var chk = el("span", "tchk");
       chk.innerHTML = ok ? TICK_ICON : n ? String(n) : "";
+      if (measured(h) && amtOf(h, t) && !ok) row.className += " part";
       row.appendChild(chk);
       var mid = el("span", "tmid");
       mid.appendChild(el("span", "tname", h.name));
@@ -2172,7 +2240,8 @@ input.pdate { max-width: 220px; }
       else if (isSupp(h) && doses(h) > 1) side = n + "/" + doses(h);
       else if (st.unit === "wk") side = st.thisWeek + "/" + st.need + " this wk";
       else side = st.current ? st.current + " day" + (st.current === 1 ? "" : "s") : "";
-      if (!isSupp(h) && n > 1) side = "×" + n + (side ? " · " + side : "");
+      if (measured(h)) { if (amtOf(h, t)) side = shownAmt(h, amtOf(h, t)) + " " + h.unit + (side ? " · " + side : ""); }
+      else if (!isSupp(h) && n > 1) side = "×" + n + (side ? " · " + side : "");
       var sd = el("span", "tside" + (si && si.low ? " low" : ""), side);
       row.appendChild(sd);
       row.setAttribute("aria-label", h.name + ", today: " + (n ? lvlText(h, n) : "not done") + (side ? ", " + side : ""));
@@ -2284,6 +2353,10 @@ input.pdate { max-width: 220px; }
     var L = [];
     L.push((i + 1) + ". " + h.name + (h.note ? " — what counts as done: “" + h.note + "”" : ""));
     L.push("   - Target: " + targetText(h));
+    if (measured(h)) {
+      var ak = Object.keys(h.amt || {}).filter(function (k) { return k >= a30; }).sort();
+      L.push("   - Daily goal: " + fmtAmt(h.goal) + " " + h.unit + (ak.length ? "; logged, last 30 days: " + ak.map(function (k) { return md(k) + " " + fmtAmt(h.amt[k]); }).join(", ") : ""));
+    }
     L.push("   - Tracking since " + prettyDate(h.start) + " (" + daysAgoText(h.start) + ")");
     if (!h.archived) {
       L.push("   - Streak: " + s.current + " " + unit + " (best " + s.best + ")" + (s.unit === "wk" ? "; this week " + s.thisWeek + " of " + s.need : ""));
@@ -2971,13 +3044,16 @@ input.pdate { max-width: 220px; }
       if (doses(h) > 1 && lv) logBtn.appendChild(el("span", "st-n", lv + "/" + doses(h)));
       logBtn.setAttribute("aria-label", (isDone(h, t) ? "Taken today" : lv ? lv + " of " + doses(h) + " doses taken" : "Not taken yet") + ": " + h.name + ". Tap to mark a dose.");
     }
+    var amt = measured(h) ? amtOf(h, t) : 0;
+    if (amt) logBtn.textContent = shownAmt(h, amt) + (dense ? "" : " " + h.unit);
     var glowPill = (glowOn() && dense) || phoneCard;
     if (glowPill) {
       // glow: a wide pill under the grid instead of the small header button
       logBtn.className = "glow-pill" + (isSupp(h) ? " supp" : "") + (isDone(h, t) ? " on" : lv ? " part" : "");
       // just a tick: it fills with the card's colour once today is done; a count shows when stacked
       logBtn.innerHTML = TICK_ICON;
-      var cnt = isSupp(h) ? (doses(h) > 1 && lv ? lv + "/" + doses(h) : "") : (lv > 1 ? "× " + lv : "");
+      var cnt = measured(h) ? (amt ? shownAmt(h, amt) + " " + h.unit : "") : isSupp(h) ? (doses(h) > 1 && lv ? lv + "/" + doses(h) : "") : (lv > 1 ? "× " + lv : "");
+      if (amt && !lv) logBtn.className += " part";
       if (cnt) logBtn.appendChild(el("span", null, cnt));
       logBtn.setAttribute("aria-label", (lv ? "Logged " + lvlText(h, lv) : "Not logged yet") + " today: " + h.name);
     }
@@ -3148,6 +3224,38 @@ input.pdate { max-width: 220px; }
     if (isWeekly(h)) fT.appendChild(el("div", "note", perWeek(h) + (perWeek(h) === 1 ? " day" : " days") + " a week (Sun–Sat). Once it's met, that week's other days show a rest dot; weeks that fall short keep plain gaps."));
     box.appendChild(fT);
 
+    var fM = el("div", "field");
+    if (supp) fM.hidden = true;
+    fM.appendChild(el("label", null, "Log a number (optional)"));
+    var mrow = el("div", "num-row");
+    var goal = document.createElement("input");
+    goal.type = "number"; goal.min = 0; goal.step = "any"; goal.inputMode = "decimal"; goal.placeholder = "8000"; goal.value = h.goal || "";
+    goal.setAttribute("aria-label", "Daily goal");
+    var unit = document.createElement("input");
+    unit.type = "text"; unit.className = "unit"; unit.maxLength = 12; unit.placeholder = "steps, km, hours"; unit.value = h.unit || "";
+    unit.setAttribute("aria-label", "Unit");
+    function saveMetric() {
+      var g = parseFloat(goal.value), u = unit.value.trim();
+      if (g > 0) h.goal = g; else delete h.goal;
+      if (u) h.unit = u; else delete h.unit;
+      if (measured(h)) Object.keys(h.amt || {}).forEach(function (k) { setAmount(h, k, h.amt[k]); });
+      scheduleSave();
+    }
+    goal.onchange = unit.onchange = function () { saveMetric(); };
+    mrow.appendChild(goal); mrow.appendChild(unit); mrow.appendChild(el("span", null, "a day"));
+    fM.appendChild(mrow);
+    var sl = el("label", "round-tick");
+    sl.style.setProperty("--c", h.color);
+    var scb = document.createElement("input"); scb.type = "checkbox"; scb.checked = !!h.asSleep;
+    scb.onchange = function () {
+      if (scb.checked) { h.asSleep = true; h.unit = "hours"; h.goal = 7; } else { delete h.asSleep; delete h.unit; delete h.goal; }
+      scheduleSave(); render();
+    };
+    var srt = el("span", "rtick"); srt.innerHTML = TICK_ICON;
+    sl.appendChild(scb); sl.appendChild(srt); sl.appendChild(document.createTextNode("This is sleep (bed and wake-up times)"));
+    fM.appendChild(sl);
+    box.appendChild(fM);
+
     var fz = el("label", "round-tick");
     fz.style.setProperty("--c", h.color);
     if (supp) fz.hidden = true;
@@ -3275,7 +3383,10 @@ input.pdate { max-width: 220px; }
           return { id: h.id || mkHabit("x").id, name: String(h.name || "Untitled"), note: String(h.note || ""), color: validHex(h.color || "") ? h.color : PALETTE[0], start: /^\d{4}-\d{2}-\d{2}$/.test(h.start) ? h.start : LAUNCH_DATE, log: h.log && typeof h.log === "object" ? h.log : {}, archived: !!h.archived, noFocus: typeof h.noFocus === "boolean" ? h.noFocus : undefined, link: h.link && typeof h.link === "object" ? h.link : undefined, archivedAt: h.archived && /^\d{4}-\d{2}-\d{2}$/.test(h.archivedAt || "") ? h.archivedAt : undefined, perWeek: +h.perWeek >= 1 && +h.perWeek <= 6 ? +h.perWeek : undefined,
             kind: h.kind === "supp" ? "supp" : undefined, doses: +h.doses >= 1 && +h.doses <= 4 ? +h.doses : undefined,
             stock: isFinite(+h.stock) && h.stock !== null && h.stock !== "" ? Math.max(0, Math.round(+h.stock)) : undefined,
-            perDose: +h.perDose >= 1 ? Math.round(+h.perDose) : undefined };
+            perDose: +h.perDose >= 1 ? Math.round(+h.perDose) : undefined,
+            unit: typeof h.unit === "string" && h.unit ? h.unit.slice(0, 12) : undefined, goal: +h.goal > 0 ? +h.goal : undefined,
+            amt: h.amt && typeof h.amt === "object" ? h.amt : undefined,
+            asSleep: h.asSleep ? true : undefined, km: h.km && typeof h.km === "object" ? h.km : undefined, sleep: h.sleep && typeof h.sleep === "object" ? h.sleep : undefined };
         });
         scheduleSave("Imported data"); render();
       } catch (e) {
@@ -3432,11 +3543,14 @@ input.pdate { max-width: 220px; }
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && state.archiveOpen) closeArchive();
     else if (e.key === "Escape" && state.setOpen) closeSettings();
+    else if (e.key === "Escape" && state.focus && focusUI.big) { focusUI.big = false; render(); }
   });
 
   /* ---------- actions ---------- */
   // dir +1: tap to log, stacking up to 4, then a 5th tap clears. dir -1: step back one level.
   function bump(h, date, dir) {
+    if (h.asSleep && measured(h)) { openSleep(h, date); return; }
+    if (measured(h)) { openDayMenu(h, date); return; }
     var cur = h.log[date] || 0;
     var next = dir < 0 ? Math.max(0, cur - 1) : (cur + 1) % (maxLevel(h) + 1);
     if (next === cur) return;
@@ -3495,14 +3609,17 @@ input.pdate { max-width: 220px; }
   function dayMenuKey(e) { if (e.key === "Escape") { e.preventDefault(); closeDayMenu(true); } }
   function clearDay(h, k) {
     var cur = h.log[k] || 0;
-    if (!cur) return;
+    if (!cur && !amtOf(h, k)) return;
     delete h.log[k];
+    if (h.amt) delete h.amt[k];
+    if (h.km) delete h.km[k];
     var stk = stockInfo(h);
     if (stk) h.stock = stk.left + cur * Math.max(1, +h.perDose || 1);
     scheduleSave(h.name + " " + (k === today() ? "today" : md(k)) + ": cleared");
     render();
   }
   function openDayMenu(h, k, ev) {
+    if (h.asSleep && measured(h)) { openSleep(h, k); return; }
     closeDayMenu(false);
     var lvl = h.log[k] || 0, n = noteOf(h, k) || {};
     var m = el("div", "day-menu");
@@ -3520,16 +3637,43 @@ input.pdate { max-width: 220px; }
     m.appendChild(hd);
 
     var lr = el("div", "dm-row");
-    lr.appendChild(el("span", "dm-lvl", lvl ? (isSupp(h) ? lvl + " of " + doses(h) + " taken" : "Logged " + lvlText(h, lvl)) : "Nothing logged"));
+    var num = null;
+    if (measured(h)) {
+      num = document.createElement("input");
+      num.type = "number"; num.className = "dm-num"; num.min = 0; num.step = "any"; num.inputMode = "decimal";
+      num.value = amtOf(h, k) || ""; num.placeholder = "0";
+      num.setAttribute("aria-label", h.unit + " for " + md(k));
+      num.addEventListener("input", function () {
+        setAmount(h, k, Math.max(0, parseFloat(num.value) || 0));
+        scheduleSave();
+      });
+      num.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); closeDayMenu(true); } });
+      lr.appendChild(num);
+      lr.appendChild(el("span", "dm-lvl", h.unit + " · goal " + fmtAmt(h.goal)));
+    } else lr.appendChild(el("span", "dm-lvl", lvl ? (isSupp(h) ? lvl + " of " + doses(h) + " taken" : "Logged " + lvlText(h, lvl)) : "Nothing logged"));
     var grp = el("div", "dm-grp");
     var back = el("button", "dm-clear", "✕"); back.type = "button"; back.disabled = !lvl;
     back.title = "Clear this day"; back.setAttribute("aria-label", "Clear " + h.name + " on " + md(k));
     back.onclick = function () { closeDayMenu(false); clearDay(h, k); };
     var up = el("button", "btn", "+ Log"); up.type = "button"; up.disabled = lvl >= maxLevel(h);
     up.onclick = function () { closeDayMenu(false); bump(h, k, 1); };
-    grp.appendChild(back); grp.appendChild(up);
+    if (measured(h)) { back.disabled = !amtOf(h, k); grp.appendChild(back); } else { grp.appendChild(back); grp.appendChild(up); }
     lr.appendChild(grp);
     m.appendChild(lr);
+    if (num && isSteps(h)) {
+      var kr = el("label", "ci-row"); kr.appendChild(el("span", null, "or km walked"));
+      var km = document.createElement("input");
+      km.type = "number"; km.min = 0; km.step = "any"; km.inputMode = "decimal"; km.placeholder = "e.g. 2.5";
+      km.value = (h.km && h.km[k]) || "";
+      km.addEventListener("input", function () {
+        var v = Math.max(0, parseFloat(km.value) || 0);
+        h.km = h.km || {}; if (v) h.km[k] = v; else delete h.km[k];
+        var st = stepsFromKm(v); num.value = st || ""; setAmount(h, k, st); scheduleSave();
+      });
+      km.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); closeDayMenu(true); } });
+      num.addEventListener("input", function () { if (h.km) delete h.km[k]; km.value = ""; });
+      kr.appendChild(km); m.appendChild(kr);
+    }
 
     var ta = document.createElement("textarea");
     ta.className = "dm-note"; ta.rows = 2; ta.maxLength = 200; ta.value = n.t || "";
@@ -3577,8 +3721,41 @@ input.pdate { max-width: 220px; }
       var mw = m.offsetWidth, mh = m.offsetHeight;
       m.style.left = Math.max(8, Math.min(window.innerWidth - mw - 8, (px || 0) + 6)) + "px";
       m.style.top = Math.max(8, Math.min(window.innerHeight - mh - 8, (py || 0) + 6)) + "px";
-      ta.focus();
+      (num || ta).focus();
+    } else if (num) num.focus();
+    setTimeout(function () {
+      document.addEventListener("pointerdown", dayMenuAway, true);
+      document.addEventListener("keydown", dayMenuKey, true);
+    }, 0);
+  }
+
+  // the sleep habit's own sheet: wake-up and bedtime; nothing is saved until Save
+  function openSleep(h, k) {
+    closeDayMenu(false);
+    var m = el("div", "day-menu checkin");
+    m.setAttribute("role", "dialog"); m.setAttribute("aria-label", h.name + ", " + prettyDate(k));
+    var hd = el("div", "dm-head");
+    var ht = el("div"); ht.appendChild(el("b", null, h.name)); ht.appendChild(el("span", null, prettyDate(k).replace(/, \d{4}$/, "")));
+    hd.appendChild(ht);
+    var x = el("button", "icon-btn", "✕"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.onclick = function () { closeDayMenu(false); };
+    hd.appendChild(x); m.appendChild(hd);
+    function field(label, value) {
+      var row = el("label", "ci-row"); row.appendChild(el("span", null, label));
+      var i = document.createElement("input"); i.type = "time"; i.value = value;
+      row.appendChild(i); m.appendChild(row); return i;
     }
+    var rec = (h.sleep || {})[k] || {};
+    var w = field("Woke up", rec.w || lastSleep(h, "w"));
+    var b = field("Sleeping", rec.b || lastSleep(h, "b"));
+    var now = el("button", "btn ci-now", "Sleeping now"); now.type = "button";
+    now.onclick = function () { var d = new Date(); b.value = round10(d.getHours() + ":" + d.getMinutes()); };
+    m.appendChild(now);
+    var save = el("button", "btn primary block", "Save"); save.type = "button";
+    save.onclick = function () { setSleep(h, k, w.value, b.value); closeDayMenu(false); scheduleSave("Sleep saved"); render(); };
+    m.appendChild(save);
+    document.body.appendChild(m);
+    dayMenuEl = m; m._from = null;
+    if (!isPhone()) { m.style.left = Math.max(8, (window.innerWidth - m.offsetWidth) / 2) + "px"; m.style.top = Math.max(8, (window.innerHeight - m.offsetHeight) / 2) + "px"; }
     setTimeout(function () {
       document.addEventListener("pointerdown", dayMenuAway, true);
       document.addEventListener("keydown", dayMenuKey, true);
@@ -3600,7 +3777,7 @@ input.pdate { max-width: 220px; }
   var TKEY = "habitgrid.timer.v1";
   var FRANGES = [[1, "Today"], [7, "7d"], [30, "30d"], [90, "90d"], [0, "All"]];
   var STOPWATCH_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9.2" r="5.2"/><path d="M8 9.2V6.6M6.3 1.6h3.4M8 1.6v2.4M12.2 4l1-1"/></svg>';
-  var tm = { mode: "manual", phase: "focus", running: false, startedAt: 0, acc: 0, tid: null, focusMin: 25, breakMin: 5, note: "" };
+  var tm = { mode: "manual", phase: "focus", running: false, startedAt: 0, acc: 0, tid: null, focusMin: 25, breakMin: 5, note: "", began: 0, pausedAt: 0, bellMin: 0, checkMin: 45, bells: 0, nextAsk: 0, askAt: 0, autoPaused: false, review: null };
   var manual = { h: 0, m: 30, date: "", note: "" };
   var focusUI = { allSessions: false, cfgOpen: null, range: 7, tag: "long", msg: "", newKind: "long" };
 
@@ -3631,7 +3808,7 @@ input.pdate { max-width: 220px; }
       var r = localStorage.getItem(TKEY);
       if (!r) return;
       var d = JSON.parse(r);
-      ["mode", "phase", "running", "startedAt", "acc", "tid", "focusMin", "breakMin", "note"].forEach(function (k) {
+      ["mode", "phase", "running", "startedAt", "acc", "tid", "focusMin", "breakMin", "note", "began", "pausedAt", "bellMin", "checkMin", "bells", "nextAsk", "askAt", "askMs", "autoPaused", "review"].forEach(function (k) {
         if (d[k] !== undefined) tm[k] = d[k];
       });
     } catch (e) {}
@@ -3643,6 +3820,9 @@ input.pdate { max-width: 220px; }
     tm.startedAt = +tm.startedAt || 0;
     tm.running = !!tm.running && tm.startedAt > 0;
     tm.note = String(tm.note || "");
+    tm.bellMin = clampInt(tm.bellMin, 0, 120, 0);
+    tm.checkMin = clampInt(tm.checkMin, 0, 240, 45);
+    if (!tm.review || !tm.review.stoppedAt) tm.review = null;
   }
   function saveTimerState() {
     if (memoryOnly) return;
@@ -3790,48 +3970,132 @@ input.pdate { max-width: 220px; }
   }
 
   /* ----- timer actions ----- */
+  var ASK_GRACE = 2 * 60000;
+  // Bells and the "still there?" check are counted in timer time, so pauses don't count towards them.
+  function resetMarks() {
+    var ms = elapsedMs();
+    tm.bells = tm.bellMin ? Math.floor(ms / (tm.bellMin * 60000)) : 0;
+    tm.nextAsk = tm.checkMin ? ms + tm.checkMin * 60000 : 0;
+    tm.askAt = 0;
+  }
   function tmStart() {
     if (tm.running) return;
     if (tm.phase === "focus" && !ensureTid()) { focusUI.msg = "Add a goal or task first."; render(); return; }
-    tm.running = true; tm.startedAt = Date.now();
+    audio();
+    if (!tm.acc || !tm.began) tm.began = Date.now() - tm.acc;
+    tm.running = true; tm.startedAt = Date.now(); tm.autoPaused = false; tm.review = null;
+    resetMarks();
     saveTimerState(); render();
   }
-  function tmPause() { tm.acc = elapsedMs(); tm.running = false; saveTimerState(); render(); }
+  function tmPause() { tm.acc = elapsedMs(); tm.running = false; tm.pausedAt = Date.now(); tm.askAt = 0; saveTimerState(); render(); }
   function tmReset() {
-    tm.acc = 0; tm.running = false; tm.phase = "focus"; tm.startedAt = 0; tm.confirmLong = false;
+    tm.acc = 0; tm.running = false; tm.phase = "focus"; tm.startedAt = 0; tm.began = 0;
+    tm.askAt = 0; tm.autoPaused = false; tm.review = null;
     saveTimerState(); render();
   }
+  function tmStillHere() { tm.askAt = 0; tm.nextAsk = elapsedMs() + tm.checkMin * 60000; saveTimerState(); render(); }
+  // Finishing stops the clock and opens a review, where the end time can be corrected before saving.
   function tmFinish() {
-    var secs = Math.round(elapsedMs() / 1000);
     if (tm.phase !== "focus") { tmReset(); return; }
-    if (secs > 12 * 3600 && !tm.confirmLong) {
-      tm.confirmLong = true;
-      focusUI.msg = "That's " + fmtDur(secs) + ". Press Finish & save again to log it, or Reset to discard.";
-      render(); return;
-    }
-    tm.confirmLong = false;
-    if (secs < 30) { focusUI.msg = "Under 30 seconds, so nothing was saved."; tmReset(); return; }
-    var tid = ensureTid();
-    addSession(tid, secs, tm.mode, today(), tm.note);
+    var stoppedAt = Date.now();
+    // if it was already paused (by hand or by the check), the session ended when the clock stopped
+    if (!tm.running && tm.pausedAt) stoppedAt = tm.pausedAt;
+    tm.acc = elapsedMs(); tm.running = false; tm.askAt = 0;
+    tm.review = { stoppedAt: stoppedAt, end: stoppedAt };
+    saveTimerState(); render();
+  }
+  function hhmmOf(t) { var d = new Date(t); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  // The typed time is read as the latest such clock time at or before the moment the clock stopped.
+  function endFrom(value, stoppedAt) {
+    if (value === hhmmOf(stoppedAt)) return stoppedAt;
+    var p = value.split(":"), d = new Date(stoppedAt);
+    d.setHours(+p[0], +p[1], 0, 0);
+    if (d.getTime() > stoppedAt) d.setDate(d.getDate() - 1);
+    return d.getTime();
+  }
+  function reviewSecs() {
+    return Math.max(0, Math.round((tm.acc - (tm.review.stoppedAt - tm.review.end)) / 1000));
+  }
+  function tmSave() {
+    var secs = reviewSecs(), end = tm.review.end;
+    if (secs < 30) { focusUI.msg = "That leaves under 30 seconds. Pick a later end time, or Discard."; render(); return; }
+    var tid = ensureTid(), d = new Date(end);
+    addSession(tid, secs, tm.mode, iso(d), tm.note);
     tm.note = "";
     focusUI.msg = "Saved " + fmtDur(secs) + " on " + targetInfo(tid).name + ".";
     tmReset();
   }
   function tmSkipBreak() { tm.phase = "focus"; tm.acc = 0; tm.running = false; tm.startedAt = 0; saveTimerState(); render(); }
 
-  function beep() {
+  // One shared audio context, opened from the Start click so later bells are allowed to sound.
+  var actx = null;
+  function audio() {
     try {
       var C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return;
-      var c = new C(), o = c.createOscillator(), g = c.createGain();
-      o.connect(g); g.connect(c.destination);
-      o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, c.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.2, c.currentTime + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.8);
-      o.start(); o.stop(c.currentTime + 0.85);
-      setTimeout(function () { try { c.close(); } catch (e) {} }, 1200);
-    } catch (e) {}
+      if (!C) return null;
+      if (!actx) actx = new C();
+      if (actx.state === "suspended") actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+  function beep(times) {
+    var c = audio();
+    if (!c) return;
+    for (var i = 0; i < (times || 1); i++) {
+      [[880, 0.25], [1320, 0.08]].forEach(function (v) {
+        var o = c.createOscillator(), g = c.createGain(), at = c.currentTime + i * 0.55;
+        o.connect(g); g.connect(c.destination);
+        o.frequency.value = v[0];
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(v[1], at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 1.1);
+        o.start(at); o.stop(at + 1.15);
+      });
+    }
+  }
+
+  /* ----- floating window (stays above other apps; Chrome and Edge only) ----- */
+  var pip = null;
+  function canFloat() { return !!window.documentPictureInPicture; }
+  function toggleFloat() {
+    if (pip) { pip.close(); return; }
+    window.documentPictureInPicture.requestWindow({ width: 260, height: 150 }).then(function (w) {
+      pip = w;
+      var st = w.document.createElement("style");
+      st.textContent = "body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#111116;color:#fff;font:14px -apple-system,system-ui,sans-serif}" +
+        "b{font-size:42px;font-weight:300;font-variant-numeric:tabular-nums}small{color:#aaa;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
+        "div{display:flex;gap:8px}button{border:0;border-radius:999px;padding:6px 14px;background:#2c2c33;color:#fff;font:inherit;cursor:pointer}button.go{background:#0a84ff}body.ask{background:#4a3200}";
+      w.document.head.appendChild(st);
+      w.addEventListener("pagehide", function () { pip = null; render(); });
+      paintFloat(); render();
+    }).catch(function () { focusUI.msg = "Couldn't open the floating timer."; render(); });
+  }
+  function paintFloat() {
+    if (!pip) return;
+    var doc = pip.document, key = [tm.running, !!tm.askAt, !!tm.review, tm.phase, tm.tid, elapsedMs() > 0].join();
+    if (doc.body.dataset.key !== key) {
+      doc.body.dataset.key = key;
+      doc.body.textContent = "";
+      doc.body.className = tm.askAt ? "ask" : "";
+      var add = function (parent, tag, text, fn, cls) {
+        var e = doc.createElement(tag);
+        if (text) e.textContent = text;
+        if (fn) e.onclick = fn;
+        if (cls) e.className = cls;
+        parent.appendChild(e);
+        return e;
+      };
+      add(doc.body, "small", tm.askAt ? "Still studying?" : targetInfo(tm.tid).name);
+      add(doc.body, "b").id = "t";
+      var row = add(doc.body, "div");
+      if (tm.askAt) add(row, "button", "Yes, keep going", tmStillHere, "go");
+      else if (tm.review) add(row, "small", "Check the end time in HabitGrid");
+      else {
+        add(row, "button", tm.running ? "Pause" : (elapsedMs() > 0 ? "Resume" : "Start"), tm.running ? tmPause : tmStart, tm.running ? "" : "go");
+        if (elapsedMs() > 0) add(row, "button", "Finish", function () { tmFinish(); window.focus(); });
+      }
+    }
+    doc.getElementById("t").textContent = clock(shownSecs(elapsedMs()));
   }
 
   function updateLive() {
@@ -3845,6 +4109,7 @@ input.pdate { max-width: 220px; }
     var b = document.getElementById("tmBar");
     if (b) b.style.width = (tm.mode === "pomodoro" ? Math.min(100, ms / phaseMs() * 100) : 0) + "%";
     updateLive();
+    paintFloat();
     document.title = tm.running ? clock(secs) + " · HabitGrid" : BASE_TITLE;
   }
   function tick() {
@@ -3866,12 +4131,35 @@ input.pdate { max-width: 220px; }
       render();
       return;
     }
+    if (tm.phase === "focus") {
+      if (tm.askAt && Date.now() - tm.askAt >= ASK_GRACE) {
+        // nobody answered: stop, counting only up to the moment of the question
+        tm.acc = tm.askMs; tm.running = false; tm.pausedAt = tm.askAt; tm.askAt = 0; tm.autoPaused = true;
+        beep(3); saveTimerState(); render(); return;
+      }
+      if (tm.mode === "stopwatch" && tm.nextAsk && !tm.askAt && ms >= tm.nextAsk) {
+        // if the computer slept past the question, date it from when it was due
+        tm.askAt = Date.now() - (ms - tm.nextAsk); tm.askMs = tm.nextAsk;
+        beep(3); notify("Still studying?", "The timer pauses in 2 minutes if you don't answer.");
+        saveTimerState(); render(); return;
+      }
+      var due = tm.bellMin ? Math.floor(ms / (tm.bellMin * 60000)) : 0;
+      if (due > tm.bells) { tm.bells = due; beep(1); saveTimerState(); }
+    }
     paint(ms);
+  }
+  function notify(title, body) {
+    try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body: body, tag: "habitgrid-focus" }); } catch (e) {}
   }
   function timerInit() {
     loadTimer();
     manual.date = today();
     setInterval(tick, 500);
+    // background tabs slow ordinary timers down to once a minute; a worker's clock keeps bells on time
+    try {
+      var wk = new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(0)},1000)"], { type: "text/javascript" })));
+      wk.onmessage = tick;
+    } catch (e) {}
     document.addEventListener("visibilitychange", tick);
     setInterval(dayCheck, 30000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) dayCheck(); });
@@ -4314,8 +4602,21 @@ input.pdate { max-width: 220px; }
     var busy = elapsedMs() > 0 || tm.running || tm.phase === "break";
     var hd = el("div", "focus-h");
     hd.appendChild(el("h2", null, tm.mode === "manual" ? "Manual" : (tm.mode === "pomodoro" ? "Pomodoro" : "Stopwatch")));
-    hd.appendChild(modeSwitcher(busy));
+    var tools = el("div", "hicons");
+    if (tm.mode !== "manual") {
+      if (canFloat()) {
+        var fl = el("button", "tm-tool" + (pip ? " on" : ""), pip ? "Unfloat" : "Float");
+        fl.type = "button"; fl.title = "Small timer window that stays on top of other apps"; fl.onclick = toggleFloat;
+        tools.appendChild(fl);
+      }
+      var ex = el("button", "tm-tool", focusUI.big ? "Shrink" : "Expand");
+      ex.type = "button"; ex.onclick = function () { focusUI.big = !focusUI.big; render(); };
+      tools.appendChild(ex);
+    }
+    tools.appendChild(modeSwitcher(busy));
+    hd.appendChild(tools);
     c.appendChild(hd);
+    if (focusUI.big && tm.mode !== "manual") c.className += " big";
 
     var f = el("div", "field");
     f.appendChild(el("label", null, "Working on"));
@@ -4376,6 +4677,17 @@ input.pdate { max-width: 220px; }
       w.appendChild(note);
     }
 
+    if (tm.review) { w.appendChild(reviewBlock()); return w; }
+    if (tm.askAt) {
+      var ask = el("div", "tm-ask");
+      ask.appendChild(el("span", null, "Still studying? Pauses in 2 minutes."));
+      var yes = el("button", "btn primary", "Yes, keep going"); yes.type = "button"; yes.onclick = tmStillHere;
+      ask.appendChild(yes); w.appendChild(ask);
+    } else if (tm.autoPaused && !tm.running) {
+      w.appendChild(el("div", "tm-ask", "Paused for you: no answer at " + hhmmOf(tm.pausedAt) + ". Time after that wasn't counted."));
+    }
+    if (tm.phase === "focus") w.appendChild(remindRow(pom));
+
     var acts = el("div", "tm-actions");
     var main = el("button", "btn primary", tm.running ? "Pause" : (ms > 0 ? "Resume" : "Start"));
     main.type = "button";
@@ -4402,6 +4714,58 @@ input.pdate { max-width: 220px; }
       acts.appendChild(rs);
     }
     w.appendChild(acts);
+    return w;
+  }
+
+  function remindRow(pom) {
+    var row = el("div", "tm-remind");
+    function pick(label, key, opts) {
+      var l = el("label"), s = document.createElement("select");
+      l.appendChild(el("span", null, label));
+      opts.forEach(function (n) {
+        var o = document.createElement("option");
+        o.value = n; o.textContent = n ? n + " min" : "Off";
+        s.appendChild(o);
+      });
+      s.value = tm[key];
+      s.onchange = function () {
+        tm[key] = +s.value; resetMarks(); saveTimerState();
+        if (key === "bellMin" && tm.bellMin) beep(1);
+        if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+        render();
+      };
+      l.appendChild(s); row.appendChild(l);
+    }
+    pick("Bell every", "bellMin", [0, 5, 10, 15, 30]);
+    if (!pom) pick("Check I'm here", "checkMin", [0, 30, 45, 60, 90]);
+    return row;
+  }
+
+  function reviewBlock() {
+    var w = el("div", "tm-review");
+    var r = tm.review;
+    var row = el("div", "tm-times");
+    row.appendChild(el("span", null, "Started " + (tm.began ? hhmmOf(tm.began) : "?")));
+    var l = el("label"); l.appendChild(el("span", null, "Ended"));
+    var end = document.createElement("input");
+    end.type = "time"; end.value = hhmmOf(r.end);
+    l.appendChild(end); row.appendChild(l);
+    w.appendChild(row);
+    var total = el("div", "tm-total", fmtDur(reviewSecs()) + " will be saved");
+    w.appendChild(total);
+    end.oninput = function () {
+      if (!end.value) return;
+      r.end = endFrom(end.value, r.stoppedAt);
+      total.textContent = fmtDur(reviewSecs()) + " will be saved";
+      saveTimerState();
+    };
+    var acts = el("div", "tm-actions");
+    [["Save", "btn primary", tmSave], ["Keep going", "btn", tmStart]].forEach(function (b) {
+      var e = el("button", b[1], b[0]); e.type = "button"; e.onclick = b[2]; acts.appendChild(e);
+    });
+    var rs = el("button", "btn danger", "Discard"); rs.type = "button";
+    rs.onclick = function () { if (rs.dataset.armed) tmReset(); else { rs.dataset.armed = "1"; rs.textContent = "Discard time?"; } };
+    acts.appendChild(rs); w.appendChild(acts);
     return w;
   }
 
@@ -4930,6 +5294,8 @@ input.pdate { max-width: 220px; }
 
   function backupBanner() {
     if (cloud.user) return null; // signed in: the cloud keeps daily backups, so no reminder
+    // right after a refresh sign-in hasn't been restored yet: don't flash the reminder at someone who syncs
+    if (!authSeen && cloud.status !== "unavailable" && cloudOn() && syncedBefore()) return null;
     if (!bkDue()) return null;
     var b = el("div", "bk-banner");
     b.setAttribute("role", "status");
@@ -5862,6 +6228,8 @@ input.pdate { max-width: 220px; }
     } catch (e) {}
     if (!sync.device) { sync.device = Math.random().toString(36).slice(2, 10); syncSave(); }
   }
+  var authSeen = false;   // true once Firebase has said whether someone is signed in
+  function syncedBefore() { try { return !!(JSON.parse(localStorage.getItem(SYNC_KEY) || "null") || {}).uid; } catch (e) { return false; } }
   function syncSave() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {} }
   function loadScript(src) {
     return new Promise(function (res, rej) {
@@ -5917,6 +6285,7 @@ input.pdate { max-width: 220px; }
 
   function onUser(u) {
     if (unsub) { unsub(); unsub = null; }
+    authSeen = true;
     cloud.user = u ? { uid: u.uid, email: u.email || "", name: u.displayName || "" } : null;
     cloud.meta = null; cloud.backups = null; cloud.choose = null; cloud.linked = false;
     if (!u) { fdoc = null; setCloud("signed-out"); render(); return; }
@@ -5964,6 +6333,7 @@ input.pdate { max-width: 220px; }
   function cloudAfterSave() {
     if (applyingRemote || !cloudOn()) return;
     saveSeq++;
+    if (!sync.device) syncLoad();   // a save during start-up must not overwrite the stored account with blanks
     sync.dirty = true; syncSave();
     if (cloud.linked && fdoc) { clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 1200); paintCloud(); }
   }
