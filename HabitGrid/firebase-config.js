@@ -7,4 +7,4 @@ window.HABITGRID_FIREBASE = {
   appId: "1:522539552390:web:7f83d01008c7ae03328b07"
 };
 // Address of the Claude connector (connector/README.md). Settings › Connect to Claude stays hidden while it's empty.
-window.HABITGRID_CONNECTOR = "";
+window.HABITGRID_CONNECTOR = "https://habitgrid-connector.habitgrid.workers.dev/mcp";

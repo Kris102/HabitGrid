@@ -15,7 +15,7 @@ Tools: `get_today`, `get_history`, `get_focus`, `log_habit`, `log_sleep`, `add_d
 
 1. Make a free Cloudflare account at <https://dash.cloudflare.com/sign-up>.
 2. In this folder, sign in: `npx wrangler login`
-3. Publish the service: `npx wrangler deploy`. It prints an address ending in `workers.dev`.
+3. Publish the service: `npx wrangler deploy`. It prints an address ending in `workers.dev`. On a new account it also registers a workers.dev name taken from the folder's name; if that name is taken, run it from a copy of this folder with another name. A new address can take a few minutes to answer.
 4. Put that address plus `/mcp` in `HabitGrid/firebase-config.js` as `window.HABITGRID_CONNECTOR`, then deploy the site. The Settings section stays hidden until this is set.
 
 The database rules in `firestore.rules` must be deployed first: `firebase deploy --only firestore:rules`.
