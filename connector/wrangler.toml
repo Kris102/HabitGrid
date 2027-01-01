@@ -1,0 +1,10 @@
+name = "habitgrid-connector"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+
+# Public by design, the same values as HabitGrid/firebase-config.js. Access is decided by the
+# person's private connector key and firestore.rules, not by these.
+[vars]
+FIREBASE_PROJECT = "habitgrid-f3r2t"
+FIREBASE_API_KEY = "AIzaSyBY25hmgk6tmOxNsGwrI1uLS9Vodx2XIgU"

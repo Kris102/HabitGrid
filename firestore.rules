@@ -19,5 +19,22 @@ service cloud.firestore {
       allow update: if request.auth != null && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
+    // Claude connector: the private key (stored as ckey on the user's document) names one summary document.
+    // Whoever holds the key can read that summary and add entries to its inbox, nothing else.
+    // The summary can only exist under its owner's current key, so an old key can't come back to life.
+    match /claude/{key} {
+      allow get: if true;
+      allow create, update: if request.auth != null && key.size() >= 24 && request.resource.data.uid == request.auth.uid
+                   && (resource == null || resource.data.uid == request.auth.uid)
+                   && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ckey == key;
+      allow delete: if request.auth != null && resource != null && resource.data.uid == request.auth.uid;
+      match /inbox/{entry} {
+        function live() { return exists(/databases/$(database)/documents/claude/$(key)); }
+        allow read, delete: if live();
+        allow create: if live() && request.resource.data.keys().hasOnly(['op', 'at'])
+                     && request.resource.data.op is string && request.resource.data.op.size() < 1200
+                     && request.resource.data.at is int;
+      }
+    }
   }
 }

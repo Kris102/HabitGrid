@@ -396,6 +396,10 @@ button.chip:hover { color: var(--tint); }
 .acct-drawer .drawer-sec + .drawer-sec { margin-top: 18px; }
 .acct-steps { margin: 8px 0 10px; padding-left: 20px; color: var(--ink-2); font-size: 13px; display: grid; gap: 4px; }
 .acct-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--fill); }
+.cc-tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cc-tx small { font-size: 12px; color: var(--ink-3); }
+.cc-tx code { font: 12.5px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-src { width: 100%; height: 120px; font: 11px ui-monospace, Menlo, monospace; margin-top: 8px; }
 @media (max-width: 600px) {
   .masthead { gap: 10px; }
@@ -1430,7 +1434,7 @@ input.pdate { max-width: 220px; }
 
   /* ---------- storage ---------- */
   function serialize() {
-    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets, wcfg: state.wcfg || "", remind: state.remind || null });
+    return JSON.stringify({ v: 1, habits: state.habits, sessions: state.sessions, targets: state.targets, fcfg: state.fcfg, view: state.view, weeks: state.weeks, section: state.section, sheets: state.sheets, wcfg: state.wcfg || "", remind: state.remind || null, cdone: state.cdone || [] });
   }
   /* ---------- undo ---------- */
   // Every data change goes through scheduleSave, so that is where the previous state is remembered.
@@ -1552,6 +1556,7 @@ input.pdate { max-width: 220px; }
     if (Array.isArray(d.targets)) state.targets = d.targets;
     if (Array.isArray(d.sheets)) state.sheets = d.sheets;
     if (typeof d.wcfg === "string") { state.wcfg = d.wcfg; wpick = null; }
+    if (Array.isArray(d.cdone)) state.cdone = d.cdone;
     if (d.remind && typeof d.remind === "object") { state.remind = d.remind; scheduleRemind(); }
     if (d.fcfg && typeof d.fcfg === "object") state.fcfg = { link: d.fcfg.link !== false, min: clampInt(d.fcfg.min, 1, 240, 20) };
     if (state.editing && !findHabit(state.editing)) state.editing = null;
@@ -6238,6 +6243,7 @@ input.pdate { max-width: 220px; }
 
   function onUser(u) {
     if (unsub) { unsub(); unsub = null; }
+    claudeStop();
     authSeen = true;
     cloud.user = u ? { uid: u.uid, email: u.email || "", name: u.displayName || "" } : null;
     cloud.meta = null; cloud.backups = null; cloud.choose = null; cloud.linked = false;
@@ -6249,9 +6255,10 @@ input.pdate { max-width: 220px; }
       if (snap.metadata.hasPendingWrites) return;          // our own write, not yet confirmed
       if (snap.metadata.fromCache && !cloud.linked) return;  // first decision waits for the server's copy
       var d = snap.exists ? snap.data() : null;
-      cloud.meta = d ? { at: +d.at || 0, bkAt: +d.bkAt || 0, bkSlot: d.bkSlot || "", wkey: d.wkey || "" } : null;
+      cloud.meta = d ? { at: +d.at || 0, bkAt: +d.bkAt || 0, bkSlot: d.bkSlot || "", wkey: d.wkey || "", ckey: d.ckey || "" } : null;
       if (!cloud.linked && !cloud.choose) firstSync(u.uid, d);
       else if (cloud.linked && d && d.device !== sync.device && (+d.at || 0) > sync.at) takeRemote(d, "Updated from another device");
+      if (cloud.linked) claudeListen();
       if (cloud.status !== "error") setCloud(navigator.onLine === false ? "offline" : "online");
     }, function (e) { setCloud("error", "Sync stopped: " + (e.code || e.message)); });
   }
@@ -6295,7 +6302,8 @@ input.pdate { max-width: 220px; }
     if (!fdoc || !cloud.user) return;
     clearTimeout(pushTimer); pushTimer = null;
     var db = firebase.firestore(), batch = db.batch(), m = cloud.meta || {};
-    var at = Math.max(Date.now(), sync.at + 1), data = serialize(), seq = saveSeq;
+    var at = Math.max(Date.now(), sync.at + 1), data = serialize(), seq = saveSeq, drop = claudeDrop;
+    claudeDrop = [];   // Claude entries contained in this save: cleared from the inbox once it is stored
     var rec = { data: data, at: at, device: sync.device, v: 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
     if (at - (m.bkAt || 0) > 20 * 3600000) {   // first sync of the day also fills the older of the two backup slots
       var slot = nextSlot();
@@ -6304,11 +6312,12 @@ input.pdate { max-width: 220px; }
     }
     batch.set(fdoc, rec, { merge: true });
     if (m.wkey) batch.set(db.collection("widgets").doc(m.wkey), { uid: cloud.user.uid, at: at, json: JSON.stringify(widgetFeed()) });
-    cloud.meta = { at: at, bkAt: rec.bkAt || m.bkAt || 0, bkSlot: rec.bkSlot || m.bkSlot || "", wkey: m.wkey || "" };
+    cloud.meta = { at: at, bkAt: rec.bkAt || m.bkAt || 0, bkSlot: rec.bkSlot || m.bkSlot || "", wkey: m.wkey || "", ckey: m.ckey || "" };
     sync.uid = cloud.user.uid; sync.at = at; syncSave();
     paintCloud();
     batch.commit().then(function () {
       if (seq === saveSeq) { sync.dirty = false; syncSave(); }
+      claudePush(drop);
       paintCloud();
     }).catch(function (e) { setCloud("error", "Couldn't save to the cloud: " + (e.code || e.message)); });
   }
@@ -6318,9 +6327,10 @@ input.pdate { max-width: 220px; }
     // the copy that loses goes into a backup slot, so the choice can be reversed
     fdoc.collection("backups").doc(slot).set({ data: keepLocal ? d.data : serialize(), at: at, device: keepLocal ? (d.device || "") : sync.device,
       note: keepLocal ? "Cloud copy replaced at sign-in" : "This device's copy replaced at sign-in" });
-    cloud.meta = { at: +d.at || 0, bkAt: at, bkSlot: slot, wkey: d.wkey || "" };
+    cloud.meta = { at: +d.at || 0, bkAt: at, bkSlot: slot, wkey: d.wkey || "", ckey: d.ckey || "" };
     fdoc.set({ bkAt: at, bkSlot: slot }, { merge: true });
     cloud.linked = true; cloud.backups = null;
+    claudeListen();
     if (keepLocal) pushNow(); else takeRemote(d, "Using your cloud data");
     render();
   }
@@ -6449,6 +6459,183 @@ input.pdate { max-width: 220px; }
     ws.appendChild(row);
     ws.appendChild(el("div", "note", "It refreshes about every 15–60 minutes (iOS decides). Anyone with the copied script can read the summary, so don't share it."));
     return ws;
+  }
+
+  /* ---------- Claude connector ----------
+     claude/{key} holds a summary Claude can read (rewritten on every sync). Claude's entries arrive in
+     claude/{key}/inbox; they are added here, in the app, and then removed. state.cdone remembers the ids
+     already added, so an entry never counts twice, whichever device gets to it first. */
+  var CLAUDE_DAYS = 120, claudeUnsub = null, claudeKey = "", claudeDrop = [];
+  function claudeDoc(key) { return firebase.firestore().collection("claude").doc(key); }
+  function claudeFeed() {
+    var now = new Date(), from = iso(addDays(now, 1 - CLAUDE_DAYS)), t = today();
+    function recent(o, f) { var r = {}; for (var k in o || {}) if (k >= from && k <= t) { var v = f ? f(o[k]) : o[k]; if (v) r[k] = v; } return r; }
+    var live = state.habits.filter(function (h) { return !h.archived; });
+    var focus = {};
+    state.sessions.forEach(function (s) {
+      if (s.date < from) return;
+      var k = s.date + "|" + s.tid; focus[k] = focus[k] || [s.date, targetInfo(s.tid).name, 0];
+      focus[k][2] += s.secs / 60;
+    });
+    return {
+      v: 1, at: Date.now(), today: t, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      added: (state.cdone || []).slice(-250),
+      habits: live.map(function (h) {
+        var st = streakFor(h), si = stockInfo(h), nt = recent(h.notes);
+        var o = { id: h.id, n: h.name, k: isSupp(h) ? "supp" : "habit", note: h.note || "", start: h.start, pw: isSupp(h) ? 7 : perWeek(h), need: st.need || 7,
+          cur: st.current, best: st.best, su: st.unit, doses: doses(h), log: recent(h.log), amt: {},
+          exc: Object.keys(nt).filter(function (k) { return nt[k].x; }), notes: recent(h.notes, function (n) { return n.t; }) };
+        if (measured(h)) { o.unit = h.unit; o.goal = +h.goal; o.amt = recent(h.amt); if (h.asSleep) o.sleep = 1; }
+        if (si) o.left = si.days;
+        return o;
+      }),
+      targets: live.filter(function (h) { return !isSupp(h); }).map(function (h) { return { id: h.id, n: h.name }; })
+        .concat(state.targets.filter(function (x) { return !x.archived && !x.done; }).map(function (x) { return { id: x.id, n: x.name }; })),
+      focus: Object.keys(focus).map(function (k) { var f = focus[k]; f[2] = Math.round(f[2]); return f; })
+    };
+  }
+  // the summary goes out after the main save, on its own, so it can never hold up syncing
+  function claudePush(drop) {
+    var key = cloud.meta && cloud.meta.ckey;
+    if (!key || !cloud.user) return Promise.resolve();
+    return claudeDoc(key).set({ uid: cloud.user.uid, at: Date.now(), json: JSON.stringify(claudeFeed()) }).then(function () {
+      return Promise.all((drop || []).map(function (r) { return r.delete(); }));
+    }).catch(function () {});
+  }
+  function claudeStop() { if (claudeUnsub) claudeUnsub(); claudeUnsub = null; claudeKey = ""; claudeDrop = []; }
+  function claudeListen() {
+    var key = (cloud.meta && cloud.meta.ckey) || "";
+    if (key === claudeKey) return;
+    claudeStop();
+    if (!key) return;
+    claudeKey = key;
+    claudeUnsub = claudeDoc(key).collection("inbox").onSnapshot(function (qs) {
+      if (qs.metadata.fromCache || !cloud.linked || claudeKey !== key) return;
+      claudeTake(qs.docs);
+    }, function () { claudeUnsub = null; claudeKey = ""; });
+  }
+  function claudeTake(docs) {
+    var done = state.cdone || [], texts = [], fresh = 0, stale = [];
+    docs.slice().sort(function (a, b) { return (+a.data().at || 0) - (+b.data().at || 0); }).forEach(function (doc) {
+      if (done.indexOf(doc.id) > -1) { stale.push(doc.ref); return; }
+      var op = null, txt = "";
+      try { op = JSON.parse(doc.data().op); txt = claudeApply(op); } catch (e) {}
+      done = done.concat(doc.id); fresh++;
+      claudeDrop.push(doc.ref);
+      if (txt) texts.push(txt);
+    });
+    if (!fresh) {     // added by an earlier save or another device: just clear them, once that save is in the cloud
+      if (!sync.dirty) stale.forEach(function (r) { r.delete().catch(function () {}); });
+      return;
+    }
+    claudeDrop = claudeDrop.concat(stale);
+    state.cdone = done.slice(-300);
+    scheduleSave(texts.length ? "Claude added " + (texts.length > 3 ? texts.length + " entries" : texts.join(", ")) : "");
+    render();
+  }
+  // one entry from Claude. Everything is checked again here: it comes from outside the app.
+  function claudeApply(op) {
+    var d = op && op.d, n = +op.n;
+    if (typeof d !== "string" || !/^\d{4}-\d\d-\d\d$/.test(d) || iso(parseISO(d)) !== d || d > today()) return "";
+    var when = d === today() ? "" : " (" + md(d) + ")";
+    if (op.t === "focus") {
+      var m = Math.round(+op.m);
+      if (!(m >= 1 && m <= 1440) || !(findHabit(op.tid) || state.targets.some(function (x) { return x.id === op.tid; }))) return "";
+      var ti = targetInfo(op.tid);
+      state.sessions.push({ id: rid("s"), tid: op.tid, date: d, secs: m * 60, mode: "manual", note: String(op.note || "").slice(0, 120), ts: Date.now(), tname: ti.name, tcolor: ti.color, tkind: ti.kind });
+      syncHabit(op.tid, d);
+      return ti.name + " " + m + " min" + when;
+    }
+    var h = findHabit(op.h);
+    if (!h || h.archived || d < h.start) return "";
+    if (op.t === "log") {
+      if (!(n > 0 && n <= 1e6)) return "";
+      if (measured(h)) {
+        if (h.asSleep) return "";
+        setAmount(h, d, Math.round(((op.m === "add" ? amtOf(h, d) : 0) + n) * 100) / 100);
+        return h.name + " " + shownAmt(h, amtOf(h, d)) + " " + h.unit + when;
+      }
+      var cur = h.log[d] || 0;
+      n = Math.round(n);
+      var next = Math.max(1, Math.min(maxLevel(h), op.m === "add" ? cur + n : op.m === "min" ? Math.max(cur, n) : n));
+      var stk = stockInfo(h);
+      h.log[d] = next;
+      if (stk) h.stock = Math.max(0, stk.left - (next - cur) * Math.max(1, +h.perDose || 1));
+      return h.name + (isSupp(h) || next > 1 ? " " + lvlText(h, next) : "") + when;
+    }
+    if (op.t === "sleep") {
+      var ok = /^([01]\d|2[0-3]):[0-5]\d$/;
+      if (!h.asSleep || !measured(h) || !ok.test(op.bed) || !ok.test(op.woke)) return "";
+      var pd = iso(addDays(parseISO(d), -1)), a = (h.sleep || {})[pd] || {}, b = (h.sleep || {})[d] || {};
+      setSleep(h, pd, a.w, op.bed); setSleep(h, d, op.woke, b.b);
+      return h.name + " " + op.bed + "–" + op.woke + when;
+    }
+    if (op.t === "day") {
+      var nt = String(op.note || "").trim(), old = noteOf(h, d) || {};
+      if (!nt && !op.x) return "";
+      h.notes = h.notes || {};
+      var rec = { t: [old.t, nt].filter(Boolean).join(" · ").slice(0, 200) };
+      if (old.x || op.x === true) rec.x = 1;
+      h.notes[d] = rec;
+      return h.name + (op.x ? " excused" : " note") + when;
+    }
+    return "";
+  }
+  // key "" turns the connector off. The old key stops working at once: its summary and inbox are deleted.
+  function setClaudeKey(key) {
+    var old = cloud.meta && cloud.meta.ckey;
+    claudeStop();
+    cloud.meta = Object.assign({}, cloud.meta, { ckey: key });
+    render();
+    return fdoc.set({ ckey: key ? key : firebase.firestore.FieldValue.delete() }, { merge: true }).then(function () {
+      if (!old) return;
+      return claudeDoc(old).collection("inbox").get().then(function (qs) { return Promise.all(qs.docs.map(function (x) { return x.ref.delete(); })); })
+        .catch(function () {}).then(function () { return claudeDoc(old).delete(); })
+        .catch(function (e) { if (e.code !== "permission-denied") throw e; });   // it was never written: nothing to delete
+    }).then(function () { return claudePush(); }).then(claudeListen).catch(function (e) { toast("Couldn't update the Claude connection: " + (e.code || e.message)); });
+  }
+  function copyRow(label, value, secret) {
+    var r = el("div", "cc-row"), tx = el("div", "cc-tx");
+    tx.appendChild(el("small", null, label));
+    tx.appendChild(el("code", null, secret ? value.slice(0, 4) + "••••••••••••" + value.slice(-4) : value));
+    r.appendChild(tx);
+    var b = el("button", "btn", "Copy"); b.type = "button"; b.setAttribute("aria-label", "Copy " + label.toLowerCase());
+    b.onclick = function () {
+      (navigator.clipboard ? navigator.clipboard.writeText(value) : Promise.reject()).then(function () { toast(label + " copied"); }, function () { window.prompt("Copy this:", value); });
+    };
+    r.appendChild(b);
+    return r;
+  }
+  function claudeSec() {
+    var sec = el("div", "drawer-sec"), key = cloud.meta && cloud.meta.ckey;
+    sec.appendChild(el("b", null, "Connect to Claude"));
+    if (!key) {
+      sec.appendChild(el("div", "note", "Ask Claude what's left today, how your week went, or to log things for you. Claude can read your habits, notes and focus time from the last 120 days. What it logs is added here with an Undo; it can't delete anything."));
+      var on = el("button", "btn", cloud.user ? "Connect to Claude" : "Sign in to connect"); on.type = "button";
+      on.disabled = !!cloud.user && !cloud.linked;
+      on.onclick = function () {
+        if (cloud.user) setClaudeKey(newWidgetKey() + newWidgetKey()); else { state.setOpen = false; state.acctOpen = true; state.acctEnter = true; render(); }
+      };
+      sec.appendChild(on);
+      return sec;
+    }
+    var ol = el("ol", "acct-steps");
+    ["On a computer, open claude.ai › Customize › Connectors, then Add › Add custom connector.",
+     "Paste the address below and continue.",
+     "For the sign-in method choose API key, paste the key, and add the connector.",
+     "In a chat, ask “What's left on HabitGrid today?” It works in the Claude phone app too."].forEach(function (t) { ol.appendChild(el("li", null, t)); });
+    sec.appendChild(ol);
+    sec.appendChild(copyRow("Address", window.HABITGRID_CONNECTOR));
+    sec.appendChild(copyRow("Key", key, true));
+    var row = el("div", "acct-row");
+    var nk = el("button", "btn", "New key"); nk.type = "button"; nk.title = "The old key stops working; enter the new one in Claude";
+    nk.onclick = function () { setClaudeKey(newWidgetKey() + newWidgetKey()); toast("New key made. Enter it in Claude again."); };
+    var off = el("button", "btn", "Disconnect"); off.type = "button";
+    off.onclick = function () { setClaudeKey(""); toast("Disconnected from Claude"); };
+    row.appendChild(nk); row.appendChild(off);
+    sec.appendChild(row);
+    sec.appendChild(el("div", "note", "Claude's entries are added the next time HabitGrid is open. Anyone with the key can read your habits and add entries, so keep it private."));
+    return sec;
   }
 
   /* ---------- settings panel (gear): appearance, glow, paper trackers, widget picker ---------- */
@@ -6816,6 +7003,7 @@ input.pdate { max-width: 220px; }
     body.appendChild(remindSec());
     body.appendChild(widgetPicker());
     if (cloudOn() && cloud.user) body.appendChild(widgetSec());
+    if (cloudOn() && window.HABITGRID_CONNECTOR) body.appendChild(claudeSec());
     body.appendChild(aboutSec());
     d.appendChild(body);
     overlay.appendChild(d);
@@ -6950,6 +7138,7 @@ input.pdate { max-width: 220px; }
         if (d.section === "supp") state.section = "supp";
         if (Array.isArray(d.sheets)) state.sheets = d.sheets;
         if (typeof d.wcfg === "string") state.wcfg = d.wcfg;
+        if (Array.isArray(d.cdone)) state.cdone = d.cdone;
         if (d.remind && typeof d.remind === "object") state.remind = d.remind;
         if (Array.isArray(d.sessions)) state.sessions = d.sessions;
         if (Array.isArray(d.targets)) state.targets = d.targets;
